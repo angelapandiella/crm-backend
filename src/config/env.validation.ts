@@ -7,4 +7,5 @@ export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string()
     .valid('development', 'staging', 'production')
     .default('development'),
+  IP_WHITELIST: Joi.string().default('127.0.0.1,::1'),
 });
