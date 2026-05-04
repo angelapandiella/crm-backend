@@ -8,16 +8,33 @@ import * as bcrypt from 'bcrypt';
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll() {
-    return this.prisma.user.findMany({
+  async findAll(page: number = 1, limit: number = 10) {
+  const skip = (page - 1) * limit;
+  
+  const [users, total] = await Promise.all([
+    this.prisma.user.findMany({
+      skip,
+      take: limit,
       select: {
         id: true,
         email: true,
         role: true,
         createdAt: true,
       },
-    });
-  }
+    }),
+    this.prisma.user.count(),
+  ]);
+
+  return {
+    data: users,
+    meta: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+}
 
   async findOne(id: string) {
     const user = await this.prisma.user.findUnique({
@@ -61,10 +78,11 @@ export class UsersService {
   async update(id: string, dto: UpdateUserDto) {
     await this.findOne(id);
 
-    const data: any = { ...dto };
-    if (dto.password) {
-      data.password = await bcrypt.hash(dto.password, 10);
-    }
+   const { password, ...rest } = dto;
+   const data: any = { ...rest };
+   if (password) {
+    data.password = await bcrypt.hash(password, 10);
+   }
 
     return this.prisma.user.update({
       where: { id },

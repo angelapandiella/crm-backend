@@ -5,6 +5,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
+import { HealthModule } from './health/health.module';
 import { envValidationSchema } from './config/env.validation';
 
 @Module({
@@ -20,6 +21,7 @@ import { envValidationSchema } from './config/env.validation';
     PrismaModule,
     AuthModule,
     UsersModule,
+    HealthModule,
   ],
   providers: [
     {
