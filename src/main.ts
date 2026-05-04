@@ -13,7 +13,10 @@ async function bootstrap() {
       transform: true,
     }),
   );
-  app.enableCors();
+  app.enableCors({
+  origin: process.env.CORS_ORIGIN?.split(',') || ['http://localhost:3001'],
+  credentials: true,
+});
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port);

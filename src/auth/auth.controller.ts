@@ -1,6 +1,6 @@
-import { Controller, Post, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsString, MinLength, Matches } from 'class-validator';
 import { IpWhitelistGuard } from '../common/guards/ip-whitelist.guard';
 
 export class RegisterDto {
@@ -8,7 +8,10 @@ export class RegisterDto {
   email: string;
 
   @IsString()
-  @MinLength(6)
+  @MinLength(12)
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/, {
+    message: 'La contraseña debe tener mayúsculas, minúsculas, números y un carácter especial',
+  })
   password: string;
 }
 
@@ -31,8 +34,7 @@ export class AuthController {
   }
 
   @Post('login')
-  login(@Body() body: LoginDto, @Request() req: any) {
-    console.log('IP detectada:', req.ip);
+  login(@Body() body: LoginDto) {
     return this.authService.login(body.email, body.password);
   }
 }
