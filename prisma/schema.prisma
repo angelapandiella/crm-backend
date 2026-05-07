@@ -1,6 +1,5 @@
 generator client {
   provider = "prisma-client-js"
-  binaryTargets = ["native"]
 }
 
 datasource db {
@@ -8,16 +7,178 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  password  String
-  role      Role     @default(USER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
+// ─── Enums ────────────────────────────────────────────────────────────────────
 
 enum Role {
   ADMIN
-  USER
+  EDITOR
+}
+
+enum ClientPermission {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+enum KeywordPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum KeywordType {
+  PRIMARY
+  SECONDARY
+  LSI             // Latent Semantic Indexing
+}
+
+enum ArticleStatus {
+  DRAFT           // content skeleton created, not yet sent to LLM
+  GENERATING      // LLM request in-flight
+  REVIEW_PENDING  // LLM returned content, waiting for human review
+  APPROVED        // editor approved, ready to post to WP
+  POSTED          // successfully published to WordPress
+  FAILED          // LLM or WP API error
+  REJECTED        // editor rejected after review
+}
+
+enum QueueStatus {
+  PENDING         // slot reserved, article not yet generated
+  PROCESSING      // generation or posting in progress
+  COMPLETED       // successfully posted
+  FAILED          // exhausted retries
+  CANCELLED       // manually cancelled
+}
+
+// ─── Core models ─────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         Role     @default(EDITOR)
+  isActive     Boolean  @default(true)
+  lastLogin    DateTime?
+  createdAt    DateTime @default(now())
+
+  clientAccess UserClient[]
+  articles     Article[]    @relation("ArticleCreatedBy")
+  clients      Client[]     @relation("ClientCreatedBy")
+}
+
+model Client {
+  id              String   @id @default(uuid())
+  fullName        String
+  domain          String   @unique
+  wpUrl           String
+  wpUser          String
+  wpAppPassword   String
+  timezone        String   @default("Europe/Madrid")
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  createdByUserId String
+
+  createdBy    User         @relation("ClientCreatedBy", fields: [createdByUserId], references: [id])
+  userAccess   UserClient[]
+  seoProfile   SeoProfile?
+  articles     Article[]
+}
+
+// Many-to-many: users ↔ clients with permission level
+model UserClient {
+  userId     String
+  clientId   String
+  permission ClientPermission @default(EDITOR)
+  assignedAt DateTime         @default(now())
+
+  user   User   @relation(fields: [userId],   references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@id([userId, clientId])
+}
+
+// ─── SEO configuration ────────────────────────────────────────────────────────
+
+model SeoProfile {
+  id               String   @id @default(uuid())
+  clientId         String   @unique
+  blogContext      String   @db.Text
+  editorialTone    String
+  articlesPerMonth Int
+  publicationDay   Int
+  publicationHour  Int
+  publicationMin   Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  client     Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  keywords   SeoKeyword[]
+  queueSlots PostQueue[]
+}
+
+model SeoKeyword {
+  id        String          @id @default(uuid())
+  profileId String
+  keyword   String
+  priority  KeywordPriority @default(LOW)
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+
+  seoProfile SeoProfile       @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  articles   ArticleKeyword[]
+
+  @@unique([profileId, keyword])
+}
+
+// ─── Publishing queue ─────────────────────────────────────────────────────────
+
+model PostQueue {
+  id            String      @id @default(uuid())
+  seoProfileId   String
+  scheduledDate DateTime
+  status        QueueStatus @default(PENDING)
+  attemptCount  Int         @default(0)
+  errorLog      String?     @db.Text
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  articleId String? @unique
+
+  seoProfile SeoProfile @relation(fields: [seoProfileId], references: [id], onDelete: Cascade)
+  article    Article?   @relation(fields: [articleId],   references: [id], onDelete: SetNull)
+}
+
+// ─── Articles ─────────────────────────────────────────────────────────────────
+
+model Article {
+  id              String        @id @default(uuid())
+  clientId        String
+  createdByUserId String
+  wpPostId        Int?          // WordPress post ID after posting
+  title           String
+  content         String?       @db.Text
+  metaDescription String?       @db.VarChar(160)
+  generationPrompt String?      @db.Text
+  status          ArticleStatus @default(DRAFT)
+  publishedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  client      Client           @relation(fields: [clientId],        references: [id], onDelete: Cascade)
+  createdBy   User             @relation("ArticleCreatedBy", fields: [createdByUserId], references: [id])
+  keywords    ArticleKeyword[]
+  queueSlot   PostQueue?
+}
+
+model ArticleKeyword {
+  articleId String
+  keywordId String
+  type      KeywordType
+
+  article Article    @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  keyword SeoKeyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, keywordId])
 }

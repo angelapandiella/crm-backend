@@ -6,99 +6,99 @@ import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UsersService {
-  constructor(private prisma: PrismaService) {}
+	constructor(private prisma: PrismaService) { }
 
-  async findAll(page: number = 1, limit: number = 10) {
-  const skip = (page - 1) * limit;
-  
-  const [users, total] = await Promise.all([
-    this.prisma.user.findMany({
-      skip,
-      take: limit,
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        createdAt: true,
-      },
-    }),
-    this.prisma.user.count(),
-  ]);
+	async findAll(page: number = 1, limit: number = 10) {
+		const skip = (page - 1) * limit;
 
-  return {
-    data: users,
-    meta: {
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    },
-  };
-}
+		const [users, total] = await Promise.all([
+			this.prisma.user.findMany({
+				skip,
+				take: limit,
+				select: {
+					id: true,
+					email: true,
+					role: true,
+					createdAt: true,
+				},
+			}),
+			this.prisma.user.count(),
+		]);
 
-  async findOne(id: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        createdAt: true,
-      },
-    });
+		return {
+			data: users,
+			meta: {
+				total,
+				page,
+				limit,
+				totalPages: Math.ceil(total / limit),
+			},
+		};
+	}
 
-    if (!user) throw new NotFoundException('Usuario no encontrado');
-    return user;
-  }
+	async findOne(id: string) {
+		const user = await this.prisma.user.findUnique({
+			where: { id },
+			select: {
+				id: true,
+				email: true,
+				role: true,
+				createdAt: true,
+			},
+		});
 
-  async create(dto: CreateUserDto) {
-    const existing = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
+		if (!user) throw new NotFoundException('Usuario no encontrado');
+		return user;
+	}
 
-    if (existing) throw new ConflictException('El email ya está en uso');
+	async create(dto: CreateUserDto) {
+		const existing = await this.prisma.user.findUnique({
+			where: { email: dto.email },
+		});
 
-    const hashedPassword = await bcrypt.hash(dto.password, 10);
+		if (existing) throw new ConflictException('El email ya está en uso');
 
-    return this.prisma.user.create({
-      data: {
-        email: dto.email,
-        password: hashedPassword,
-        role: dto.role,
-      },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        createdAt: true,
-      },
-    });
-  }
+		const hashedPassword = await bcrypt.hash(dto.password, 10);
 
-  async update(id: string, dto: UpdateUserDto) {
-    await this.findOne(id);
+		return this.prisma.user.create({
+			data: {
+				email: dto.email,
+				password: hashedPassword,
+				role: dto.role,
+			},
+			select: {
+				id: true,
+				email: true,
+				role: true,
+				createdAt: true,
+			},
+		});
+	}
 
-   const { password, ...rest } = dto;
-   const data: any = { ...rest };
-   if (password) {
-    data.password = await bcrypt.hash(password, 10);
-   }
+	async update(id: string, dto: UpdateUserDto) {
+		await this.findOne(id);
 
-    return this.prisma.user.update({
-      where: { id },
-      data,
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        createdAt: true,
-      },
-    });
-  }
+		const { password, ...rest } = dto;
+		const data: any = { ...rest };
+		if (password) {
+			data.password = await bcrypt.hash(password, 10);
+		}
 
-  async remove(id: string) {
-    await this.findOne(id);
-    await this.prisma.user.delete({ where: { id } });
-    return { message: 'Usuario eliminado correctamente' };
-  }
+		return this.prisma.user.update({
+			where: { id },
+			data,
+			select: {
+				id: true,
+				email: true,
+				role: true,
+				createdAt: true,
+			},
+		});
+	}
+
+	async remove(id: string) {
+		await this.findOne(id);
+		await this.prisma.user.delete({ where: { id } });
+		return { message: 'Usuario eliminado correctamente' };
+	}
 }
