@@ -61,6 +61,7 @@ model User {
   isActive     Boolean  @default(true)
   lastLogin    DateTime?
   createdAt    DateTime @default(now())
+  refreshTokenHash String?   // hashed refresh token, null when logged out
 
   clientAccess UserClient[]
   articles     Article[]    @relation("ArticleCreatedBy")
