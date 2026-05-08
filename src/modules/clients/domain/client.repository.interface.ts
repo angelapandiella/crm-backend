@@ -1,25 +1,26 @@
-import { ClientEntity }                    from './client.entity';
+import { ClientEntity } from './client.entity';
 import { UserClientEntity, ClientPermission } from './user-client.entity';
 
 export const CLIENT_REPOSITORY = Symbol('CLIENT_REPOSITORY');
 
 export interface CreateClientData {
-  fullName:        string;
-  domain:          string;
-  wpUrl:           string;
-  wpUser:          string;
-  wpAppPassword:   string; // pre-encrypted
-  timezone?:       string;
+  fullName: string;
+  domain: string;
+  wpUrl: string;
+  wpUser: string;
+  wpAppPassword: string;
+  timezone?: string;
   createdByUserId: string;
 }
 
 export interface UpdateClientData {
-  fullName?:      string;
-  domain?:        string;
-  wpUrl?:         string;
-  wpUser?:        string;
-  wpAppPassword?: string; // pre-encrypted if provided
-  timezone?:      string;
+  fullName?: string;
+  domain?: string;
+  wpUrl?: string;
+  wpUser?: string;
+  wpAppPassword?: string;
+  timezone?: string;
+  isActive?: boolean;
 }
 
 export interface IClientRepository {

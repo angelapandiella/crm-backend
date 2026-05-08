@@ -10,34 +10,36 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard }           from '../../auth/interface/guards/jwt-auth.guard';
-import { CurrentUser }            from '../../auth/interface/decorators/current-user.decorator';
-import { CreateClientUseCase }    from '../application/use-cases/create-client.use-case';
-import { FindClientUseCase }      from '../application/use-cases/find-client.use-case';
-import { UpdateClientUseCase }    from '../application/use-cases/update-client.use-case';
+import { JwtAuthGuard } from '../../auth/interface/guards/jwt-auth.guard';
+import { CurrentUser } from '../../auth/interface/decorators/current-user.decorator';
+import { CreateClientUseCase } from '../application/use-cases/create-client.use-case';
+import { FindClientUseCase } from '../application/use-cases/find-client.use-case';
+import { UpdateClientUseCase } from '../application/use-cases/update-client.use-case';
 import { DeactivateClientUseCase } from '../application/use-cases/deactivate-client.use-case';
-import { AssignUserUseCase }      from '../application/use-cases/assign-user.use-case';
-import { RemoveUserUseCase }      from '../application/use-cases/remove-user.use-case';
-import { CreateClientDto }        from './dto/create-client.dto';
-import { UpdateClientDto }        from './dto/update-client.dto';
-import { AssignUserDto }          from './dto/assign-user.dto';
+import { ReactivateClientUseCase } from '../application/use-cases/reactivate-client.use-case';
+import { AssignUserUseCase } from '../application/use-cases/assign-user.use-case';
+import { RemoveUserUseCase } from '../application/use-cases/remove-user.use-case';
+import { CreateClientDto } from './dto/create-client.dto';
+import { UpdateClientDto } from './dto/update-client.dto';
+import { AssignUserDto } from './dto/assign-user.dto';
 import {
   ClientResponseDto,
   UserClientResponseDto,
 } from './dto/client-response.dto';
-import type { RequestingUser }    from '../application/client-permission.helper';
+import type { RequestingUser } from '../application/client-permission.helper';
 
 @UseGuards(JwtAuthGuard)
 @Controller('clients')
 export class ClientsController {
   constructor(
-    private readonly createClientUseCase:    CreateClientUseCase,
-    private readonly findClientUseCase:      FindClientUseCase,
-    private readonly updateClientUseCase:    UpdateClientUseCase,
+    private readonly createClientUseCase: CreateClientUseCase,
+    private readonly findClientUseCase: FindClientUseCase,
+    private readonly updateClientUseCase: UpdateClientUseCase,
     private readonly deactivateClientUseCase: DeactivateClientUseCase,
-    private readonly assignUserUseCase:      AssignUserUseCase,
-    private readonly removeUserUseCase:      RemoveUserUseCase,
-  ) {}
+    private readonly assignUserUseCase: AssignUserUseCase,
+    private readonly removeUserUseCase: RemoveUserUseCase,
+    private readonly reactivateClientUseCase: ReactivateClientUseCase,
+  ) { }
 
   // ── Clients ──────────────────────────────────────────────────────────────────
 
@@ -83,6 +85,16 @@ export class ClientsController {
   ): Promise<{ message: string }> {
     await this.deactivateClientUseCase.execute(id, user);
     return { message: 'Client deactivated successfully' };
+  }
+
+  @Patch(':id/reactivate')
+  @HttpCode(HttpStatus.OK)
+  async reactivate(
+    @Param('id') id: string,
+    @CurrentUser() user: RequestingUser,
+  ): Promise<{ message: string }> {
+    await this.reactivateClientUseCase.execute(id, user);
+    return { message: 'Client reactivated successfully' };
   }
 
   // ── User assignments ─────────────────────────────────────────────────────────

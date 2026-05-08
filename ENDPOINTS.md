@@ -31,6 +31,7 @@ Base URL: `/api`
 | `GET`    | `/clients/:id`               | Assigned users + ADMIN | Get a client by ID                                       |
 | `PATCH`  | `/clients/:id`               | OWNER + ADMIN          | Update a client by ID                                    |
 | `DELETE` | `/clients/:id`               | OWNER + ADMIN          | Deactivate a client by ID (soft delete)                  |
+| `PATCH`  | `/clients/:id/reactivate`    | OWNER + ADMIN          | Reactivate a client by ID                                |
 | `GET`    | `/clients/:id/users`         | Assigned users + ADMIN | List all users assigned to a client                      |
 | `POST`   | `/clients/:id/users`         | OWNER + ADMIN          | Assign a user to a client with a permission level        |
 | `DELETE` | `/clients/:id/users/:userId` | OWNER + ADMIN          | Remove a user from a client                              |
