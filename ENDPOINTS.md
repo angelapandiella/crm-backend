@@ -12,14 +12,15 @@ Base URL: `/api`
 
 ### Users
 
-| Method   | Endpoint     | Access        | Description                                  |
-| -------- | ------------ | ------------- | -------------------------------------------- |
-| `POST`   | `/users`     | ADMIN         | Create a new user                            |
-| `GET`    | `/users`     | ADMIN         | List all users                               |
-| `GET`    | `/users/me`  | Authenticated | Get the current authenticated user's profile |
-| `GET`    | `/users/:id` | ADMIN         | Get a user by ID                             |
-| `PATCH`  | `/users/:id` | ADMIN         | Update a user by ID                          |
-| `DELETE` | `/users/:id` | ADMIN         | Deactivate a user by ID (soft delete)        |
+| Method   | Endpoint                | Access        | Description                                  |
+| -------- | ----------------------- | ------------- | -------------------------------------------- |
+| `POST`   | `/users`                | ADMIN         | Create a new user                            |
+| `GET`    | `/users`                | ADMIN         | List all users                               |
+| `GET`    | `/users/me`             | Authenticated | Get the current authenticated user's profile |
+| `GET`    | `/users/:id`            | ADMIN         | Get a user by ID                             |
+| `PATCH`  | `/users/:id`            | ADMIN         | Update a user by ID                          |
+| `PATCH`  | `/users/:id/reactivate` | ADMIN         | Reactivate a user by ID                      |
+| `DELETE` | `/users/:id`            | ADMIN         | Deactivate a user by ID (soft delete)        |
 
 ### Clients
 

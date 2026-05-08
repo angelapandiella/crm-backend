@@ -17,6 +17,7 @@ import { CreateUserUseCase } from '../application/use-cases/create-user.use-case
 import { FindUserUseCase } from '../application/use-cases/find-user.use-case';
 import { UpdateUserUseCase } from '../application/use-cases/update-user.use-case';
 import { DeactivateUserUseCase } from '../application/use-cases/deactivate-user.use-case';
+import { ReactivateUserUseCase } from '../application/use-cases/reactivate-user.use-case';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserResponseDto } from './dto/user-response.dto';
@@ -29,6 +30,7 @@ export class UsersController {
     private readonly findUser: FindUserUseCase,
     private readonly updateUser: UpdateUserUseCase,
     private readonly deactivateUser: DeactivateUserUseCase,
+    private readonly reactivateUser: ReactivateUserUseCase,
   ) { }
 
   // Solo los administradores pueden crear usuarios, ver todos los usuarios, actualizar o desactivar cualquier usuario.
@@ -75,5 +77,12 @@ export class UsersController {
   async deactivate(@Param('id') id: string): Promise<{ message: string }> {
     await this.deactivateUser.execute(id);
     return { message: 'User deactivated successfully' };
+  }
+
+  @Patch(':id/reactivate')
+  @Roles(UserRole.ADMIN)
+  async reactivate(@Param('id') id: string): Promise<{ message: string }> {
+    await this.reactivateUser.execute(id);
+    return { message: 'User reactivated successfully' };
   }
 }
