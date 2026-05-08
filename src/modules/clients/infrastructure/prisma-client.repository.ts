@@ -1,0 +1,135 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../../shared/prisma/prisma.service';
+import { CLIENT_REPOSITORY } from '../domain/client.repository.interface';
+import type { IClientRepository, CreateClientData, UpdateClientData } from '../domain/client.repository.interface';
+import { ClientEntity }              from '../domain/client.entity';
+import { UserClientEntity, ClientPermission } from '../domain/user-client.entity';
+import type { Client, UserClient }   from '@prisma/client';
+
+@Injectable()
+export class PrismaClientRepository implements IClientRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  // ── Mappers ─────────────────────────────────────────────────────────────────
+
+  private toClientEntity(record: Client): ClientEntity {
+    const e              = new ClientEntity();
+    e.id                 = record.id;
+    e.fullName           = record.fullName;
+    e.domain             = record.domain;
+    e.wpUrl              = record.wpUrl;
+    e.wpUser             = record.wpUser;
+    e.wpAppPassword      = record.wpAppPassword; // stays encrypted
+    e.timezone           = record.timezone;
+    e.isActive           = record.isActive;
+    e.createdAt          = record.createdAt;
+    e.updatedAt          = record.updatedAt;
+    e.createdByUserId    = record.createdByUserId;
+    return e;
+  }
+
+  private toUserClientEntity(record: UserClient): UserClientEntity {
+    const e        = new UserClientEntity();
+    e.userId       = record.userId;
+    e.clientId     = record.clientId;
+    e.permission   = record.permission as ClientPermission;
+    e.assignedAt   = record.assignedAt;
+    return e;
+  }
+
+  // ── Client ──────────────────────────────────────────────────────────────────
+
+  async findById(id: string): Promise<ClientEntity | null> {
+    const record = await this.prisma.client.findUnique({ where: { id } });
+    return record ? this.toClientEntity(record) : null;
+  }
+
+  async findByDomain(domain: string): Promise<ClientEntity | null> {
+    const record = await this.prisma.client.findUnique({ where: { domain } });
+    return record ? this.toClientEntity(record) : null;
+  }
+
+  async findAll(): Promise<ClientEntity[]> {
+    const records = await this.prisma.client.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+    return records.map(this.toClientEntity.bind(this));
+  }
+
+  async findAllAssigned(userId: string): Promise<ClientEntity[]> {
+    const records = await this.prisma.client.findMany({
+      where: {
+        isActive:   true,
+        userAccess: { some: { userId } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return records.map(this.toClientEntity.bind(this));
+  }
+
+  async create(data: CreateClientData): Promise<ClientEntity> {
+    const record = await this.prisma.client.create({
+      data: {
+        fullName:        data.fullName,
+        domain:          data.domain,
+        wpUrl:           data.wpUrl,
+        wpUser:          data.wpUser,
+        wpAppPassword:   data.wpAppPassword,
+        timezone:        data.timezone ?? 'Europe/Madrid',
+        createdByUserId: data.createdByUserId,
+      },
+    });
+    return this.toClientEntity(record);
+  }
+
+  async update(id: string, data: UpdateClientData): Promise<ClientEntity> {
+    const record = await this.prisma.client.update({
+      where: { id },
+      data,
+    });
+    return this.toClientEntity(record);
+  }
+
+  async softDelete(id: string): Promise<void> {
+    await this.prisma.client.update({
+      where: { id },
+      data:  { isActive: false },
+    });
+  }
+
+  // ── UserClient ───────────────────────────────────────────────────────────────
+
+  async findUserClient(userId: string, clientId: string): Promise<UserClientEntity | null> {
+    const record = await this.prisma.userClient.findUnique({
+      where: { userId_clientId: { userId, clientId } },
+    });
+    return record ? this.toUserClientEntity(record) : null;
+  }
+
+  async findClientUsers(clientId: string): Promise<UserClientEntity[]> {
+    const records = await this.prisma.userClient.findMany({
+      where:   { clientId },
+      orderBy: { assignedAt: 'asc' },
+    });
+    return records.map(this.toUserClientEntity.bind(this));
+  }
+
+  async countOwners(clientId: string): Promise<number> {
+    return this.prisma.userClient.count({
+      where: { clientId, permission: 'OWNER' },
+    });
+  }
+
+  async assignUser(userId: string, clientId: string, permission: ClientPermission): Promise<UserClientEntity> {
+    const record = await this.prisma.userClient.create({
+      data: { userId, clientId, permission },
+    });
+    return this.toUserClientEntity(record);
+  }
+
+  async removeUser(userId: string, clientId: string): Promise<void> {
+    await this.prisma.userClient.delete({
+      where: { userId_clientId: { userId, clientId } },
+    });
+  }
+}

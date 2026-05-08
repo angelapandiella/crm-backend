@@ -17,7 +17,6 @@ enum Role {
 enum ClientPermission {
   OWNER
   EDITOR
-  VIEWER
 }
 
 enum KeywordPriority {

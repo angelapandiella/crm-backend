@@ -31,7 +31,7 @@ export class UsersController {
     private readonly deactivateUser: DeactivateUserUseCase,
   ) { }
 
-  // Only ADMINs can create new users (internal tool)
+  // Solo los administradores pueden crear usuarios, ver todos los usuarios, actualizar o desactivar cualquier usuario.
   @Post()
   @Roles(UserRole.ADMIN)
   async create(@Body() dto: CreateUserDto): Promise<UserResponseDto> {
@@ -46,7 +46,7 @@ export class UsersController {
     return users.map(UserResponseDto.fromEntity);
   }
 
-  // Any authenticated user can view their own profile
+  // Cualquier usuario autenticado puede ver su propio perfil.
   @Get('me')
   async getMe(@CurrentUser('id') id: string): Promise<UserResponseDto> {
     const user = await this.findUser.byId(id);
