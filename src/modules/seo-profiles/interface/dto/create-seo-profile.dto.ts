@@ -14,7 +14,6 @@ export class CreateSeoProfileDto {
 
   @IsInt()
   @Min(1)
-  @Max(31)
   articlesPerMonth: number;
 
   @IsInt()

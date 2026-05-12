@@ -24,7 +24,6 @@ export interface UpdateClientData {
 }
 
 export interface IClientRepository {
-  // ── Client ───────────────────────────────────────────────
   findById(id: string): Promise<ClientEntity | null>;
   findByDomain(domain: string): Promise<ClientEntity | null>;
   findAll(): Promise<ClientEntity[]>;
@@ -32,8 +31,6 @@ export interface IClientRepository {
   create(data: CreateClientData): Promise<ClientEntity>;
   update(id: string, data: UpdateClientData): Promise<ClientEntity>;
   softDelete(id: string): Promise<void>;
-
-  // ── UserClient ────────────────────────────────────────────
   findUserClient(userId: string, clientId: string): Promise<UserClientEntity | null>;
   findClientUsers(clientId: string): Promise<UserClientEntity[]>;
   countOwners(clientId: string): Promise<number>;

@@ -1,16 +1,12 @@
 import { ForbiddenException } from '@nestjs/common';
-import { ClientPermission }   from '../domain/user-client.entity';
+import { ClientPermission } from '../domain/user-client.entity';
 import { ClientForbiddenError } from '../domain/client.errors';
 
 export interface RequestingUser {
-  id:   string;
+  id: string;
   role: string;
 }
 
-/**
- * Returns true if the requesting user is a system ADMIN
- * or holds the OWNER permission for this specific client.
- */
 export function canManageClient(
   requestingUser: RequestingUser,
   userPermission: ClientPermission | null,
@@ -21,9 +17,6 @@ export function canManageClient(
   );
 }
 
-/**
- * Throws ForbiddenException if the user cannot manage the client.
- */
 export function assertCanManage(
   requestingUser: RequestingUser,
   userPermission: ClientPermission | null,

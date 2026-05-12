@@ -37,9 +37,6 @@ export class SeoProfilesController {
     private readonly toggleKeywordUseCase: ToggleKeywordUseCase,
   ) { }
 
-  // ── SEO Profile ──────────────────────────────────────────────────────────────
-
-  // clientId comes from the request body — no route param needed for POST
   @Post()
   async create(
     @Body() dto: CreateSeoProfileDto,

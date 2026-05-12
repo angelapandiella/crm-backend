@@ -13,7 +13,7 @@ import { ClientsController } from '../interface/clients.controller';
 
 @Module({
   imports: [
-    UsersModule, // exposes USER_REPOSITORY for AssignUserUseCase
+    UsersModule,
   ],
   controllers: [ClientsController],
   providers: [

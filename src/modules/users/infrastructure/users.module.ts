@@ -11,7 +11,6 @@ import { UsersController } from '../interface/users.controller';
 @Module({
   controllers: [UsersController],
   providers: [
-    // Bind the interface token to the Prisma adapter
     { provide: USER_REPOSITORY, useClass: PrismaUserRepository },
     CreateUserUseCase,
     FindUserUseCase,
@@ -19,7 +18,6 @@ import { UsersController } from '../interface/users.controller';
     DeactivateUserUseCase,
     ReactivateUserUseCase,
   ],
-  // Export so AuthModule can resolve users by email
   exports: [USER_REPOSITORY, FindUserUseCase],
 })
 export class UsersModule { }

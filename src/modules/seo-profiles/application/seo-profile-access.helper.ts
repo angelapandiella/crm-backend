@@ -1,14 +1,9 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import type { IClientRepository }  from '../../clients/domain/client.repository.interface';
-import { ClientNotFoundError }     from '../../clients/domain/client.errors';
-import { assertCanManage }         from '../../clients/application/client-permission.helper';
-import type { RequestingUser }     from '../../clients/application/client-permission.helper';
+import type { IClientRepository } from '../../clients/domain/client.repository.interface';
+import { ClientNotFoundError } from '../../clients/domain/client.errors';
+import { assertCanManage } from '../../clients/application/client-permission.helper';
+import type { RequestingUser } from '../../clients/application/client-permission.helper';
 
-/**
- * Verifies the client exists and the requesting user is assigned to it (or is ADMIN).
- * Throws NotFoundException or ForbiddenException accordingly.
- * Returns the user's permission on the client (null if ADMIN with no membership).
- */
 export async function assertClientAccess(
   clientId: string,
   requestingUser: RequestingUser,
@@ -23,9 +18,6 @@ export async function assertClientAccess(
   }
 }
 
-/**
- * Same as assertClientAccess but also enforces OWNER or ADMIN requirement.
- */
 export async function assertClientManageAccess(
   clientId: string,
   requestingUser: RequestingUser,

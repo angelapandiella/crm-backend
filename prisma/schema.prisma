@@ -129,6 +129,8 @@ model SeoKeyword {
   seoProfile SeoProfile       @relation(fields: [profileId], references: [id], onDelete: Cascade)
   articles   ArticleKeyword[]
 
+  queueSlots PostQueue[]
+
   @@unique([profileId, keyword])
 }
 
@@ -148,6 +150,9 @@ model PostQueue {
 
   seoProfile SeoProfile @relation(fields: [seoProfileId], references: [id], onDelete: Cascade)
   article    Article?   @relation(fields: [articleId],   references: [id], onDelete: SetNull)
+
+  keywordId  String?
+  keyword    SeoKeyword? @relation(fields: [keywordId], references: [id])
 }
 
 // ─── Articles ─────────────────────────────────────────────────────────────────
