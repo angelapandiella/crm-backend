@@ -10,42 +10,42 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard }              from '../../auth/interface/guards/jwt-auth.guard';
-import { CurrentUser }               from '../../auth/interface/decorators/current-user.decorator';
-import type { RequestingUser }       from '../../clients/application/client-permission.helper';
-import { CreateSeoProfileUseCase }   from '../application/use-cases/create-seo-profile.use-case';
-import { FindSeoProfileUseCase }     from '../application/use-cases/find-seo-profile.use-case';
-import { UpdateSeoProfileUseCase }   from '../application/use-cases/update-seo-profile.use-case';
-import { CreateKeywordUseCase }      from '../application/use-cases/create-keyword.use-case';
-import { UpdateKeywordUseCase }      from '../application/use-cases/update-keyword.use-case';
-import { ToggleKeywordUseCase }      from '../application/use-cases/toggle-keyword.use-case';
-import { CreateSeoProfileDto }       from './dto/create-seo-profile.dto';
-import { UpdateSeoProfileDto }       from './dto/update-seo-profile.dto';
-import { CreateKeywordDto }          from './dto/create-keyword.dto';
-import { UpdateKeywordDto }          from './dto/update-keyword.dto';
+import { JwtAuthGuard } from '../../auth/interface/guards/jwt-auth.guard';
+import { CurrentUser } from '../../auth/interface/decorators/current-user.decorator';
+import type { RequestingUser } from '../../clients/application/client-permission.helper';
+import { CreateSeoProfileUseCase } from '../application/use-cases/create-seo-profile.use-case';
+import { FindSeoProfileUseCase } from '../application/use-cases/find-seo-profile.use-case';
+import { UpdateSeoProfileUseCase } from '../application/use-cases/update-seo-profile.use-case';
+import { CreateKeywordUseCase } from '../application/use-cases/create-keyword.use-case';
+import { UpdateKeywordUseCase } from '../application/use-cases/update-keyword.use-case';
+import { ToggleKeywordUseCase } from '../application/use-cases/toggle-keyword.use-case';
+import { CreateSeoProfileDto } from './dto/create-seo-profile.dto';
+import { UpdateSeoProfileDto } from './dto/update-seo-profile.dto';
+import { CreateKeywordDto } from './dto/create-keyword.dto';
+import { UpdateKeywordDto } from './dto/update-keyword.dto';
 import { SeoProfileResponseDto, SeoKeywordResponseDto } from './dto/seo-profile-response.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('seo-profiles')
 export class SeoProfilesController {
   constructor(
-    private readonly createSeoProfileUseCase:  CreateSeoProfileUseCase,
-    private readonly findSeoProfileUseCase:    FindSeoProfileUseCase,
-    private readonly updateSeoProfileUseCase:  UpdateSeoProfileUseCase,
-    private readonly createKeywordUseCase:     CreateKeywordUseCase,
-    private readonly updateKeywordUseCase:     UpdateKeywordUseCase,
-    private readonly toggleKeywordUseCase:     ToggleKeywordUseCase,
-  ) {}
+    private readonly createSeoProfileUseCase: CreateSeoProfileUseCase,
+    private readonly findSeoProfileUseCase: FindSeoProfileUseCase,
+    private readonly updateSeoProfileUseCase: UpdateSeoProfileUseCase,
+    private readonly createKeywordUseCase: CreateKeywordUseCase,
+    private readonly updateKeywordUseCase: UpdateKeywordUseCase,
+    private readonly toggleKeywordUseCase: ToggleKeywordUseCase,
+  ) { }
 
   // ── SEO Profile ──────────────────────────────────────────────────────────────
 
-  @Post(':clientId')
+  // clientId comes from the request body — no route param needed for POST
+  @Post()
   async create(
-    @Param('clientId') clientId: string,
     @Body() dto: CreateSeoProfileDto,
     @CurrentUser() user: RequestingUser,
   ): Promise<SeoProfileResponseDto> {
-    const profile = await this.createSeoProfileUseCase.execute({ ...dto, clientId }, user);
+    const profile = await this.createSeoProfileUseCase.execute(dto, user);
     return SeoProfileResponseDto.fromEntity(profile);
   }
 
