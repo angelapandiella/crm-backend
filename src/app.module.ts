@@ -5,6 +5,7 @@ import { UsersModule } from './modules/users/infrastructure/users.module';
 import { AuthModule } from './modules/auth/infrastructure/auth.module';
 import { CryptoModule } from '@shared/crypto/crypto.module';
 import { ClientsModule } from '@modules/clients/infrastructure/clients.module';
+import { SeoProfilesModule } from '@modules/seo-profiles/infrastructure/seo-profiles.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { ClientsModule } from '@modules/clients/infrastructure/clients.module';
     PrismaModule,
     CryptoModule,
     ClientsModule,
+    SeoProfilesModule,
     UsersModule,
     AuthModule,
   ],

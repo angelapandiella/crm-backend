@@ -12,8 +12,6 @@ export interface JwtPayload {
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   constructor(configService: ConfigService) {
-    console.log('ALL ENV VARS:', process.env.JWT_SECRET); // Raw Node check
-    console.log('CONFIG SERVICE CHECK:', configService.get('JWT_SECRET')); // Nest check
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,

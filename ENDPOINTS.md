@@ -35,3 +35,16 @@ Base URL: `/api`
 | `GET`    | `/clients/:id/users`         | Assigned users + ADMIN | List all users assigned to a client                      |
 | `POST`   | `/clients/:id/users`         | OWNER + ADMIN          | Assign a user to a client with a permission level        |
 | `DELETE` | `/clients/:id/users/:userId` | OWNER + ADMIN          | Remove a user from a client                              |
+
+### SEO Profiles + Keywords
+
+| Method   | Endpoint                                                 | Access           | Description                                 |
+| -------- | -------------------------------------------------------- | ---------------- | ------------------------------------------- |
+| `POST`   | `/seo-profiles/:clientId`                                | OWNER + ADMIN    | Create profile for a client (409 if exists) |
+| `GET`    | `/seo-profiles/:clientId`                                | Assigned + ADMIN | Get client's SEO profile                    |
+| `PATCH`  | `/seo-profiles/:clientId`                                | OWNER + ADMIN    | Update SEO profile                          |
+| `GET`    | `/seo-profiles/:clientId/keywords`                       | Assigned + ADMIN | List all keywords                           |
+| `POST`   | `/seo-profiles/:clientId/keywords`                       | OWNER + ADMIN    | Add a keyword (normalised to lowercase)     |
+| `PATCH`  | `/seo-profiles/:clientId/keywords/:keywordId`            | OWNER + ADMIN    | Update keyword text or priority             |
+| `DELETE` | `/seo-profiles/:clientId/keywords/:keywordId`            | OWNER + ADMIN    | Soft delete a keyword                       |
+| `PATCH`  | `/seo-profiles/:clientId/keywords/:keywordId/reactivate` | OWNER + ADMIN    | Reactivate a keyword                        |

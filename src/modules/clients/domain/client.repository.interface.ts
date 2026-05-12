@@ -27,8 +27,8 @@ export interface IClientRepository {
   // ── Client ───────────────────────────────────────────────
   findById(id: string): Promise<ClientEntity | null>;
   findByDomain(domain: string): Promise<ClientEntity | null>;
-  findAll(): Promise<ClientEntity[]>;                          // ADMIN only
-  findAllAssigned(userId: string): Promise<ClientEntity[]>;   // EDITOR — active only
+  findAll(): Promise<ClientEntity[]>;
+  findAllAssigned(userId: string): Promise<ClientEntity[]>;
   create(data: CreateClientData): Promise<ClientEntity>;
   update(id: string, data: UpdateClientData): Promise<ClientEntity>;
   softDelete(id: string): Promise<void>;
