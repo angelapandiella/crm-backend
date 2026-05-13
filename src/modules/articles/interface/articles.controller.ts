@@ -1,0 +1,64 @@
+import {
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  UseGuards,
+} from '@nestjs/common';
+import { JwtAuthGuard }          from '../../auth/interface/guards/jwt-auth.guard';
+import { CurrentUser }           from '../../auth/interface/decorators/current-user.decorator';
+import type { RequestingUser }   from '../../clients/application/client-permission.helper';
+import { FindArticleUseCase }    from '../application/use-cases/find-article.use-case';
+import { ApproveArticleUseCase } from '../application/use-cases/approve-article.use-case';
+import { RejectArticleUseCase }  from '../application/use-cases/reject-article.use-case';
+import { ArticleResponseDto }    from './dto/article-response.dto';
+
+@UseGuards(JwtAuthGuard)
+@Controller('articles')
+export class ArticlesController {
+  constructor(
+    private readonly findArticleUseCase:    FindArticleUseCase,
+    private readonly approveArticleUseCase: ApproveArticleUseCase,
+    private readonly rejectArticleUseCase:  RejectArticleUseCase,
+  ) {}
+
+  @Get('client/:clientId')
+  async findByClient(
+    @Param('clientId') clientId: string,
+    @CurrentUser() user: RequestingUser,
+  ): Promise<ArticleResponseDto[]> {
+    const articles = await this.findArticleUseCase.byClientId(clientId, user);
+    return articles.map(ArticleResponseDto.fromEntity);
+  }
+
+  @Get(':id')
+  async findOne(
+    @Param('id') id: string,
+    @CurrentUser() user: RequestingUser,
+  ): Promise<ArticleResponseDto> {
+    const article = await this.findArticleUseCase.byId(id, user);
+    return ArticleResponseDto.fromEntity(article);
+  }
+
+  @Patch(':id/approve')
+  @HttpCode(HttpStatus.OK)
+  async approve(
+    @Param('id') id: string,
+    @CurrentUser() user: RequestingUser,
+  ): Promise<ArticleResponseDto> {
+    const article = await this.approveArticleUseCase.execute(id, user);
+    return ArticleResponseDto.fromEntity(article);
+  }
+
+  @Patch(':id/reject')
+  @HttpCode(HttpStatus.OK)
+  async reject(
+    @Param('id') id: string,
+    @CurrentUser() user: RequestingUser,
+  ): Promise<ArticleResponseDto> {
+    const article = await this.rejectArticleUseCase.execute(id, user);
+    return ArticleResponseDto.fromEntity(article);
+  }
+}

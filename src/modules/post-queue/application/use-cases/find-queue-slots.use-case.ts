@@ -1,0 +1,37 @@
+import { Inject, Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { POST_QUEUE_REPOSITORY }  from '../../domain/post-queue.repository.interface';
+import type { IPostQueueRepository } from '../../domain/post-queue.repository.interface';
+import { CLIENT_REPOSITORY }      from '../../../clients/domain/client.repository.interface';
+import type { IClientRepository } from '../../../clients/domain/client.repository.interface';
+import { PostQueueEntity }        from '../../domain/post-queue.entity';
+import { PostQueueNotFoundError } from '../../domain/post-queue.errors';
+import { ClientNotFoundError, ClientForbiddenError } from '../../../clients/domain/client.errors';
+import type { RequestingUser }    from '../../../clients/application/client-permission.helper';
+
+@Injectable()
+export class FindQueueSlotsUseCase {
+  constructor(
+    @Inject(POST_QUEUE_REPOSITORY)
+    private readonly postQueueRepository: IPostQueueRepository,
+    @Inject(CLIENT_REPOSITORY)
+    private readonly clientRepository: IClientRepository,
+  ) {}
+
+  async byClientId(clientId: string, requestingUser: RequestingUser): Promise<PostQueueEntity[]> {
+    const client = await this.clientRepository.findById(clientId);
+    if (!client) throw new NotFoundException(new ClientNotFoundError(clientId).message);
+
+    if (requestingUser.role !== 'ADMIN') {
+      const membership = await this.clientRepository.findUserClient(requestingUser.id, clientId);
+      if (!membership) throw new ForbiddenException(new ClientForbiddenError().message);
+    }
+
+    return this.postQueueRepository.findByClientId(clientId);
+  }
+
+  async byId(id: string, requestingUser: RequestingUser): Promise<PostQueueEntity> {
+    const slot = await this.postQueueRepository.findById(id);
+    if (!slot) throw new NotFoundException(new PostQueueNotFoundError(id).message);
+    return slot;
+  }
+}

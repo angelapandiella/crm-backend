@@ -48,3 +48,16 @@ Base URL: `/api`
 | `PATCH`  | `/seo-profiles/:clientId/keywords/:keywordId`            | OWNER + ADMIN    | Update keyword text or priority             |
 | `DELETE` | `/seo-profiles/:clientId/keywords/:keywordId`            | OWNER + ADMIN    | Soft delete a keyword                       |
 | `PATCH`  | `/seo-profiles/:clientId/keywords/:keywordId/reactivate` | OWNER + ADMIN    | Reactivate a keyword                        |
+
+### Post Queue + Articles
+
+| Method  | Endpoint                       | Access           | Description                            |
+| ------- | ------------------------------ | ---------------- | -------------------------------------- |
+| `GET`   | `/post-queue/client/:clientId` | Assigned + ADMIN | List all queue slots for a client      |
+| `GET`   | `/post-queue/:id`              | Assigned + ADMIN | Get specific slot                      |
+| `PATCH` | `/post-queue/:id/retry`        | ADMIN            | Reset a FAILED slot to PENDING         |
+| `POST`  | `/post-queue/:id/process`      | ADMIN            | Manually trigger processing of a slot  |
+| `GET`   | `/articles/client/:clientId`   | Assigned + ADMIN | List all articles for a client         |
+| `GET`   | `/articles/:id`                | Assigned + ADMIN | Get a specific article                 |
+| `PATCH` | `/articles/:id/approve`        | OWNER + ADMIN    | Approve and post to WordPress as draft |
+| `PATCH` | `/articles/:id/reject`         | OWNER + ADMIN    | Reject an article                      |
