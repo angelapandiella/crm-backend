@@ -1,4 +1,4 @@
-import { IsInt, IsNotEmpty, IsString, IsUUID, Max, Min } from 'class-validator';
+import { IsInt, IsNotEmpty, IsString, IsTimeZone, IsUUID, Max, Min } from 'class-validator';
 
 export class CreateSeoProfileDto {
   @IsUUID()
@@ -30,4 +30,9 @@ export class CreateSeoProfileDto {
   @Min(0)
   @Max(59)
   publicationMin: number;
+
+  @IsString()
+  @IsNotEmpty()
+  @IsTimeZone()
+  timezone: string;
 }

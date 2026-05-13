@@ -8,39 +8,40 @@ import type {
   CreateKeywordData,
   UpdateKeywordData,
 } from '../domain/seo-profile.repository.interface';
-import { SeoProfileEntity }                  from '../domain/seo-profile.entity';
+import { SeoProfileEntity } from '../domain/seo-profile.entity';
 import { SeoKeywordEntity, KeywordPriority } from '../domain/seo-keyword.entity';
-import type { SeoProfile, SeoKeyword }       from '@prisma/client';
+import type { SeoProfile, SeoKeyword } from '@prisma/client';
 
 @Injectable()
 export class PrismaSeoProfileRepository implements ISeoProfileRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   // ── Mappers ──────────────────────────────────────────────────────────────────
 
   private toProfileEntity(r: SeoProfile): SeoProfileEntity {
-    const e              = new SeoProfileEntity();
-    e.id                 = r.id;
-    e.clientId           = r.clientId;
-    e.blogContext        = r.blogContext;
-    e.editorialTone      = r.editorialTone;
-    e.articlesPerMonth   = r.articlesPerMonth;
-    e.publicationDay     = r.publicationDay;
-    e.publicationHour    = r.publicationHour;
-    e.publicationMin     = r.publicationMin;
-    e.createdAt          = r.createdAt;
-    e.updatedAt          = r.updatedAt;
+    const e = new SeoProfileEntity();
+    e.id = r.id;
+    e.clientId = r.clientId;
+    e.blogContext = r.blogContext;
+    e.editorialTone = r.editorialTone;
+    e.articlesPerMonth = r.articlesPerMonth;
+    e.publicationDay = r.publicationDay;
+    e.publicationHour = r.publicationHour;
+    e.publicationMin = r.publicationMin;
+    e.timezone = r.timezone; // ← added
+    e.createdAt = r.createdAt;
+    e.updatedAt = r.updatedAt;
     return e;
   }
 
   private toKeywordEntity(r: SeoKeyword): SeoKeywordEntity {
-    const e        = new SeoKeywordEntity();
-    e.id           = r.id;
-    e.profileId    = r.profileId;
-    e.keyword      = r.keyword;
-    e.priority     = r.priority as KeywordPriority;
-    e.isActive     = r.isActive;
-    e.createdAt    = r.createdAt;
+    const e = new SeoKeywordEntity();
+    e.id = r.id;
+    e.profileId = r.profileId;
+    e.keyword = r.keyword;
+    e.priority = r.priority as KeywordPriority;
+    e.isActive = r.isActive;
+    e.createdAt = r.createdAt;
     return e;
   }
 
@@ -73,7 +74,7 @@ export class PrismaSeoProfileRepository implements ISeoProfileRepository {
 
   async findKeywordsByProfileId(profileId: string): Promise<SeoKeywordEntity[]> {
     const records = await this.prisma.seoKeyword.findMany({
-      where:   { profileId },
+      where: { profileId },
       orderBy: { createdAt: 'asc' },
     });
     return records.map(this.toKeywordEntity.bind(this));
@@ -90,8 +91,8 @@ export class PrismaSeoProfileRepository implements ISeoProfileRepository {
     const r = await this.prisma.seoKeyword.create({
       data: {
         profileId: data.profileId,
-        keyword:   data.keyword,
-        priority:  data.priority ?? 'LOW',
+        keyword: data.keyword,
+        priority: data.priority ?? 'LOW',
       },
     });
     return this.toKeywordEntity(r);
@@ -105,7 +106,7 @@ export class PrismaSeoProfileRepository implements ISeoProfileRepository {
   async setKeywordActive(id: string, isActive: boolean): Promise<void> {
     await this.prisma.seoKeyword.update({
       where: { id },
-      data:  { isActive },
+      data: { isActive },
     });
   }
 }

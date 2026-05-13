@@ -1,4 +1,4 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional, IsString, IsTimeZone, Max, Min } from 'class-validator';
 
 export class UpdateSeoProfileDto {
   @IsString()
@@ -34,4 +34,10 @@ export class UpdateSeoProfileDto {
   @Max(59)
   @IsOptional()
   publicationMin?: number;
+
+  @IsString()
+  @IsNotEmpty()
+  @IsTimeZone()
+  @IsOptional()
+  timezone?: string; // ← added
 }

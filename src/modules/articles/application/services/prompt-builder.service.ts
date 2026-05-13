@@ -3,9 +3,7 @@ import { Injectable } from '@nestjs/common';
 export interface PromptContext {
   blogContext: string;
   editorialTone: string;
-  primaryKeyword: string;
-  secondaryKeywords: string[];
-
+  keyword: string;
 }
 
 @Injectable()
@@ -21,7 +19,7 @@ EDITORIAL TONE:
 ${context.editorialTone}
 
 PRIMARY KEYWORD:
-${context.primaryKeyword}
+${context.keyword}
 
 INSTRUCTIONS:
 - Write a full blog article optimized for the primary keyword

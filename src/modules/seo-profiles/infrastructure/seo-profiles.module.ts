@@ -9,10 +9,12 @@ import { CreateKeywordUseCase } from '../application/use-cases/create-keyword.us
 import { UpdateKeywordUseCase } from '../application/use-cases/update-keyword.use-case';
 import { ToggleKeywordUseCase } from '../application/use-cases/toggle-keyword.use-case';
 import { SeoProfilesController } from '../interface/seo-profiles.controller';
+import { PostQueueModule } from '@modules/post-queue/infrastructure/post-queue.module';
 
 @Module({
   imports: [
     ClientsModule,
+    PostQueueModule,
   ],
   controllers: [SeoProfilesController],
   providers: [
