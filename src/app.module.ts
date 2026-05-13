@@ -9,10 +9,12 @@ import { SeoProfilesModule } from '@modules/seo-profiles/infrastructure/seo-prof
 import { HealthModule } from '@modules/health/health.module';
 import { ArticlesModule } from '@modules/articles/infrastructure/articles.module';
 import { PostQueueModule } from '@modules/post-queue/infrastructure/post-queue.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
+    ScheduleModule.forRoot(),
     PrismaModule,
     CryptoModule,
     UsersModule,

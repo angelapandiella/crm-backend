@@ -24,7 +24,7 @@ export class SlotDateGeneratorService {
     timezone: string,
   ): Date[] {
     const daysInMonth = new Date(year, month, 0).getDate();
-    const interval    = Math.floor(daysInMonth / articlesPerMonth);
+    const interval = Math.floor(daysInMonth / articlesPerMonth);
     const dates: Date[] = [];
 
     for (let i = 0; i < articlesPerMonth; i++) {
@@ -42,7 +42,10 @@ export class SlotDateGeneratorService {
 
   /**
    * Converts a local time in a given IANA timezone to a UTC Date.
-   * Uses the Intl API (built into Node 18+) — no external dependencies.
+   *
+   * Uses Intl.DateTimeFormat.formatToParts() instead of toLocaleString() to
+   * avoid unreliable locale string parsing. formatToParts() returns structured
+   * data (year, month, day, hour, minute) that can be safely read as integers.
    */
   toUtc(
     year: number,
@@ -53,19 +56,42 @@ export class SlotDateGeneratorService {
     timezone: string,
   ): Date | null {
     try {
-      // Build an ISO string treated as UTC, then find the offset
-      const isoUtc  = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
+      // Treat the input as UTC first so we have a Date to pass to the formatter
+      const assumedUtc = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
 
-      // Format isoUtc in the target timezone to find local representation
-      const localStr = isoUtc.toLocaleString('en-CA', { timeZone: timezone });
-      const tzDate   = new Date(localStr);
+      // Use formatToParts to get what the target timezone thinks the time is
+      const formatter = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
 
-      // Offset = diff between our assumed-UTC input and what TZ thinks it is
-      const offset   = isoUtc.getTime() - tzDate.getTime();
+      const parts = formatter.formatToParts(assumedUtc);
+      const get = (type: string): number => {
+        const value = parts.find(p => p.type === type)?.value ?? '0';
+        return parseInt(value, 10);
+      };
 
-      return new Date(isoUtc.getTime() + offset);
+      const localYear = get('year');
+      const localMonth = get('month');
+      const localDay = get('day');
+      const localHour = get('hour') % 24; // hour12:false can return 24 at midnight
+      const localMinute = get('minute');
+
+      // localAsUtc: what UTC timestamp the formatter "thinks" our assumedUtc is
+      const localAsUtc = Date.UTC(localYear, localMonth - 1, localDay, localHour, localMinute, 0);
+
+      // offset = difference between what we fed in (UTC) and the local representation
+      const offsetMs = assumedUtc.getTime() - localAsUtc;
+
+      return new Date(assumedUtc.getTime() + offsetMs);
     } catch (err) {
-      this.logger.error(`Failed to compute UTC for timezone ${timezone}: ${err}`);
+      this.logger.error(`Failed to compute UTC for timezone "${timezone}": ${err}`);
       return null;
     }
   }
