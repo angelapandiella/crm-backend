@@ -1,19 +1,15 @@
 import { Injectable } from '@nestjs/common';
 
 export interface KeywordOption {
-  id:       string;
-  keyword:  string;
+  id: string;
+  keyword: string;
   priority: string;
 }
 
+const MAX_SECONDARY_KEYWORDS = 2;
+
 @Injectable()
 export class RoundRobinKeywordService {
-  /**
-   * Given a sorted list of active keywords and the last used keyword ID,
-   * returns the next keyword in the rotation.
-   * Keywords are ordered: HIGH priority first, then MEDIUM, then LOW.
-   * Within the same priority, ordered by creation (insertion order preserved).
-   */
   getNextKeyword(keywords: KeywordOption[], lastKeywordId: string | null): KeywordOption {
     const sorted = this.sortByPriority(keywords);
 
@@ -23,17 +19,18 @@ export class RoundRobinKeywordService {
 
     const lastIndex = sorted.findIndex(k => k.id === lastKeywordId);
 
-    // If last keyword not found in active list (was deactivated), start from beginning
     if (lastIndex === -1) return sorted[0];
 
     const nextIndex = (lastIndex + 1) % sorted.length;
     return sorted[nextIndex];
   }
 
-  /**
-   * Assigns keywords round-robin for a batch of N slots.
-   * Returns an array of keyword IDs in order.
-   */
+  getSecondaryKeywords(keywords: KeywordOption[], primaryKeywordId: string): KeywordOption[] {
+    return this.sortByPriority(keywords)
+      .filter(k => k.id !== primaryKeywordId)
+      .slice(0, MAX_SECONDARY_KEYWORDS);
+  }
+
   assignKeywordsForBatch(
     keywords: KeywordOption[],
     count: number,
@@ -41,9 +38,9 @@ export class RoundRobinKeywordService {
   ): string[] {
     if (keywords.length === 0) return Array(count).fill(null);
 
-    const sorted   = this.sortByPriority(keywords);
+    const sorted = this.sortByPriority(keywords);
     const result: string[] = [];
-    let lastId     = lastKeywordId;
+    let lastId = lastKeywordId;
 
     for (let i = 0; i < count; i++) {
       const next = this.getNextKeyword(sorted, lastId);

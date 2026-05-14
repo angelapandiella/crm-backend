@@ -1,25 +1,26 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { Cron }                from '@nestjs/schedule';
-import { Inject }              from '@nestjs/common';
-import { POST_QUEUE_REPOSITORY } from '../../domain/post-queue.repository.interface';
-import type { IPostQueueRepository } from '../../domain/post-queue.repository.interface';
-import { ARTICLE_REPOSITORY }  from '../../../articles/domain/article.repository.interface';
 import type { IArticleRepository } from '../../../articles/domain/article.repository.interface';
-import { CLIENT_REPOSITORY }   from '../../../clients/domain/client.repository.interface';
+import type { IPostQueueRepository } from '../../domain/post-queue.repository.interface';
 import type { IClientRepository } from '../../../clients/domain/client.repository.interface';
-import { GeminiService }       from '../../../articles/infrastructure/gemini.service';
+import { Injectable, Logger } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { Inject } from '@nestjs/common';
+import { POST_QUEUE_REPOSITORY } from '../../domain/post-queue.repository.interface';
+import { ARTICLE_REPOSITORY } from '../../../articles/domain/article.repository.interface';
+import { CLIENT_REPOSITORY } from '../../../clients/domain/client.repository.interface';
+import { GeminiService } from '../../../articles/infrastructure/gemini.service';
 import { PromptBuilderService } from '../../../articles/application/services/prompt-builder.service';
-import { WordPressApiService }  from '../../../articles/infrastructure/wordpress-api.service';
+import { WordPressApiService } from '../../../articles/infrastructure/wordpress-api.service';
+import { RoundRobinKeywordService } from './round-robin-keyword.service';
 import { QueueStatus, PostQueueEntity } from '../../domain/post-queue.entity';
-import { ArticleStatus }       from '../../../articles/domain/article.entity';
-import { PrismaService }       from '../../../../shared/prisma/prisma.service';
+import { ArticleStatus } from '../../../articles/domain/article.entity';
+import { PrismaService } from '../../../../shared/prisma/prisma.service';
 
 const MAX_ATTEMPTS = 3;
 
 @Injectable()
 export class GenerationOrchestratorService {
-  private readonly logger  = new Logger(GenerationOrchestratorService.name);
-  private isRunning        = false; // prevent overlapping cron ticks
+  private readonly logger = new Logger(GenerationOrchestratorService.name);
+  private isRunning = false;
 
   constructor(
     @Inject(POST_QUEUE_REPOSITORY)
@@ -28,11 +29,12 @@ export class GenerationOrchestratorService {
     private readonly articleRepository: IArticleRepository,
     @Inject(CLIENT_REPOSITORY)
     private readonly clientRepository: IClientRepository,
-    private readonly prisma:           PrismaService,
-    private readonly geminiService:    GeminiService,
-    private readonly promptBuilder:    PromptBuilderService,
+    private readonly prisma: PrismaService,
+    private readonly geminiService: GeminiService,
+    private readonly promptBuilder: PromptBuilderService,
     private readonly wordpressService: WordPressApiService,
-  ) {}
+    private readonly roundRobin: RoundRobinKeywordService,
+  ) { }
 
   // ── Cron: runs every minute ──────────────────────────────────────────────────
 
@@ -51,7 +53,6 @@ export class GenerationOrchestratorService {
 
       this.logger.log(`Processing ${dueSlots.length} due slot(s)`);
 
-      // Process concurrently but cap at 3 simultaneous to avoid rate limits
       const chunks = this.chunk(dueSlots, 3);
       for (const chunk of chunks) {
         await Promise.allSettled(chunk.map(slot => this.processSlot(slot)));
@@ -66,14 +67,12 @@ export class GenerationOrchestratorService {
   async processSlot(slot: PostQueueEntity): Promise<void> {
     this.logger.log(`Processing slot ${slot.id}`);
 
-    // Mark as PROCESSING immediately to prevent double-processing
     await this.postQueueRepository.updateStatus(slot.id, QueueStatus.PROCESSING);
 
     try {
-      // Fetch all required context in parallel
-      const [profile, keyword] = await Promise.all([
+      const [profile, primaryKeyword] = await Promise.all([
         this.prisma.seoProfile.findUnique({
-          where:   { id: slot.seoProfileId },
+          where: { id: slot.seoProfileId },
           include: { client: true },
         }),
         slot.keywordId
@@ -85,44 +84,67 @@ export class GenerationOrchestratorService {
         throw new Error(`Client not found for profile ${slot.seoProfileId}`);
       }
 
-      if (!keyword) {
+      if (!primaryKeyword) {
         throw new Error(`Keyword not found for slot ${slot.id}`);
       }
 
-      // Build prompt
+      const allActiveKeywords = await this.prisma.seoKeyword.findMany({
+        where: { profileId: slot.seoProfileId, isActive: true },
+      });
+
+      const secondaryKeywords = this.roundRobin
+        .getSecondaryKeywords(allActiveKeywords, primaryKeyword.id)
+        .map(k => k.keyword);
+
       const prompt = this.promptBuilder.build({
-        blogContext:   profile.blogContext,
+        blogContext: profile.blogContext,
         editorialTone: profile.editorialTone,
-        keyword:       keyword.keyword,
+        keyword: primaryKeyword.keyword,
+        secondaryKeywords,
       });
 
-      // Create Article record in GENERATING state
       const article = await this.articleRepository.create({
-        clientId:         profile.client.id,
-        createdByUserId:  profile.client.createdByUserId,
-        title:            `Generating: ${keyword.keyword}`,
+        clientId: profile.client.id,
+        createdByUserId: profile.client.createdByUserId,
+        title: `Generating: ${primaryKeyword.keyword}`,
         generationPrompt: prompt,
-        status:           ArticleStatus.GENERATING,
+        status: ArticleStatus.GENERATING,
       });
 
-      // Link article to queue slot immediately
       await this.postQueueRepository.linkArticle(slot.id, article.id);
 
-      // Call Gemini
       const generated = await this.geminiService.generateArticle(prompt);
 
-      // Update article with generated content
       await this.articleRepository.update(article.id, {
-        title:           generated.title,
-        content:         generated.content,
+        title: generated.title,
+        content: generated.content,
         metaDescription: generated.metaDescription,
-        status:          ArticleStatus.REVIEW_PENDING,
+        status: ArticleStatus.REVIEW_PENDING,
       });
 
-      // Mark slot as COMPLETED
+      // Post to WordPress as draft so editors can review directly in WP
+      const wpResult = await this.wordpressService.createDraft(
+        {
+          wpUrl: profile.client.wpUrl,
+          wpUser: profile.client.wpUser,
+          wpAppPassword: profile.client.wpAppPassword,
+        },
+        {
+          title: generated.title,
+          content: generated.content,
+          excerpt: generated.metaDescription ?? '',
+        },
+      );
+
+      await this.articleRepository.update(article.id, {
+        wpPostId: wpResult.wpPostId,
+      });
+
       await this.postQueueRepository.updateStatus(slot.id, QueueStatus.COMPLETED);
 
-      this.logger.log(`Slot ${slot.id} completed — article ${article.id} ready for review`);
+      this.logger.log(
+        `Slot ${slot.id} completed — article ${article.id} posted to WP draft (post ID ${wpResult.wpPostId})`,
+      );
     } catch (err) {
       await this.handleFailure(slot, err);
     }
@@ -137,7 +159,6 @@ export class GenerationOrchestratorService {
     const updated = await this.postQueueRepository.incrementAttempt(slot.id);
 
     if (updated.attemptCount >= MAX_ATTEMPTS) {
-      // Exhausted retries — mark slot and any linked article as FAILED
       await this.postQueueRepository.updateStatus(slot.id, QueueStatus.FAILED, errorMessage);
 
       if (slot.articleId) {
@@ -146,7 +167,6 @@ export class GenerationOrchestratorService {
 
       this.logger.error(`Slot ${slot.id} permanently failed after ${MAX_ATTEMPTS} attempts`);
     } else {
-      // Return to PENDING — next cron tick will retry
       await this.postQueueRepository.updateStatus(slot.id, QueueStatus.PENDING, errorMessage);
       this.logger.warn(`Slot ${slot.id} will be retried (attempt ${updated.attemptCount}/${MAX_ATTEMPTS})`);
     }

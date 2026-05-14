@@ -38,26 +38,39 @@ Base URL: `/api`
 
 ### SEO Profiles + Keywords
 
-| Method   | Endpoint                                                 | Access           | Description                                 |
-| -------- | -------------------------------------------------------- | ---------------- | ------------------------------------------- |
-| `POST`   | `/seo-profiles/:clientId`                                | OWNER + ADMIN    | Create profile for a client (409 if exists) |
-| `GET`    | `/seo-profiles/:clientId`                                | Assigned + ADMIN | Get client's SEO profile                    |
-| `PATCH`  | `/seo-profiles/:clientId`                                | OWNER + ADMIN    | Update SEO profile                          |
-| `GET`    | `/seo-profiles/:clientId/keywords`                       | Assigned + ADMIN | List all keywords                           |
-| `POST`   | `/seo-profiles/:clientId/keywords`                       | OWNER + ADMIN    | Add a keyword (normalised to lowercase)     |
-| `PATCH`  | `/seo-profiles/:clientId/keywords/:keywordId`            | OWNER + ADMIN    | Update keyword text or priority             |
-| `DELETE` | `/seo-profiles/:clientId/keywords/:keywordId`            | OWNER + ADMIN    | Soft delete a keyword                       |
-| `PATCH`  | `/seo-profiles/:clientId/keywords/:keywordId/reactivate` | OWNER + ADMIN    | Reactivate a keyword                        |
+| Method   | Endpoint                                                 | Access           | Description                                                              |
+| -------- | -------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------ |
+| `POST`   | `/seo-profiles/:clientId`                                | OWNER + ADMIN    | Create profile for a client (409 if exists)                              |
+| `GET`    | `/seo-profiles/:clientId`                                | Assigned + ADMIN | Get client's SEO profile                                                 |
+| `PATCH`  | `/seo-profiles/:clientId`                                | OWNER + ADMIN    | Update SEO profile                                                       |
+| `GET`    | `/seo-profiles/:clientId/keywords`                       | Assigned + ADMIN | List all keywords                                                        |
+| `POST`   | `/seo-profiles/:clientId/keywords`                       | OWNER + ADMIN    | Add a keyword (normalised to lowercase); set priority: HIGH, MEDIUM, LOW |
+| `PATCH`  | `/seo-profiles/:clientId/keywords/:keywordId`            | OWNER + ADMIN    | Update keyword text or priority                                          |
+| `DELETE` | `/seo-profiles/:clientId/keywords/:keywordId`            | OWNER + ADMIN    | Soft delete a keyword                                                    |
+| `PATCH`  | `/seo-profiles/:clientId/keywords/:keywordId/reactivate` | OWNER + ADMIN    | Reactivate a keyword                                                     |
 
 ### Post Queue + Articles
 
-| Method  | Endpoint                       | Access           | Description                            |
-| ------- | ------------------------------ | ---------------- | -------------------------------------- |
-| `GET`   | `/post-queue/client/:clientId` | Assigned + ADMIN | List all queue slots for a client      |
-| `GET`   | `/post-queue/:id`              | Assigned + ADMIN | Get specific slot                      |
-| `PATCH` | `/post-queue/:id/retry`        | ADMIN            | Reset a FAILED slot to PENDING         |
-| `POST`  | `/post-queue/:id/process`      | ADMIN            | Manually trigger processing of a slot  |
-| `GET`   | `/articles/client/:clientId`   | Assigned + ADMIN | List all articles for a client         |
-| `GET`   | `/articles/:id`                | Assigned + ADMIN | Get a specific article                 |
-| `PATCH` | `/articles/:id/approve`        | OWNER + ADMIN    | Approve and post to WordPress as draft |
-| `PATCH` | `/articles/:id/reject`         | OWNER + ADMIN    | Reject an article                      |
+| Method  | Endpoint                       | Access           | Description                                                                                                      |
+| ------- | ------------------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/post-queue/client/:clientId` | Assigned + ADMIN | List all queue slots for a client                                                                                |
+| `GET`   | `/post-queue/:id`              | Assigned + ADMIN | Get specific slot                                                                                                |
+| `PATCH` | `/post-queue/:id/retry`        | ADMIN            | Reset a FAILED slot to PENDING                                                                                   |
+| `POST`  | `/post-queue/:id/process`      | ADMIN            | Manually trigger processing of a slot                                                                            |
+| `GET`   | `/articles/client/:clientId`   | Assigned + ADMIN | List all articles for a client                                                                                   |
+| `GET`   | `/articles/:id`                | Assigned + ADMIN | Get a specific article                                                                                           |
+| `PATCH` | `/articles/:id/approve`        | OWNER + ADMIN    | Approve article; publishes the existing WP draft if `wpPostId` is set, otherwise creates it                      |
+| `PATCH` | `/articles/:id/reject`         | OWNER + ADMIN    | Reject an article                                                                                                |
+| `PATCH` | `/articles/:id/publish`        | OWNER + ADMIN    | **Planned** — transition an existing WP draft (`wpPostId`) to published via `PUT /wp-json/wp/v2/posts/:wpPostId` |
+
+---
+
+### Generation Flow (internal — no HTTP endpoint)
+
+The cron-based orchestrator (`GenerationOrchestratorService`) runs every minute and handles slot processing automatically:
+
+1. Picks the **primary keyword** from the slot (assigned via round-robin, ordered HIGH → MEDIUM → LOW).
+2. Picks up to **2 secondary keywords** from the remaining active keywords in the profile, by priority.
+3. Sends the combined keyword set to Gemini for article generation.
+4. On success, **auto-posts the generated article to WordPress as a `draft`** and stores the `wpPostId` on the article record.
+5. Article status transitions: `GENERATING → REVIEW_PENDING`. Editors review the draft in WordPress before approval.
