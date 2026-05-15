@@ -37,12 +37,13 @@ export class SeoProfilesController {
     private readonly toggleKeywordUseCase: ToggleKeywordUseCase,
   ) { }
 
-  @Post()
+  @Post(':clientId')
   async create(
+    @Param('clientId') clientId: string,
     @Body() dto: CreateSeoProfileDto,
     @CurrentUser() user: RequestingUser,
   ): Promise<SeoProfileResponseDto> {
-    const profile = await this.createSeoProfileUseCase.execute(dto, user);
+    const profile = await this.createSeoProfileUseCase.execute({ ...dto, clientId }, user);
     return SeoProfileResponseDto.fromEntity(profile);
   }
 

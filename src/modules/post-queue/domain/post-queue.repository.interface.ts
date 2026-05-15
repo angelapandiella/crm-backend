@@ -10,6 +10,7 @@ export interface CreatePostQueueSlotData {
 
 export interface IPostQueueRepository {
   findById(id: string): Promise<PostQueueEntity | null>;
+  findClientIdById(id: string): Promise<string | null>;
   findByProfileId(seoProfileId: string): Promise<PostQueueEntity[]>;
   findByClientId(clientId: string): Promise<PostQueueEntity[]>;
   findDueSlots(): Promise<PostQueueEntity[]>;

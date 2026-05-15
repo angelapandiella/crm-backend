@@ -220,8 +220,9 @@ describe('GenerateQueueSlotsUseCase', () => {
 
 describe('FindQueueSlotsUseCase', () => {
   const mockPostQueueRepo = {
-    findByClientId: jest.fn(),
-    findById: jest.fn(),
+    findByClientId:   jest.fn(),
+    findById:         jest.fn(),
+    findClientIdById: jest.fn(),
   };
 
   const mockClientRepo = {
@@ -255,9 +256,24 @@ describe('FindQueueSlotsUseCase', () => {
     await expect(make().byClientId('missing', adminUser)).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('returns slot by id', async () => {
+  it('admin can fetch any slot by id (no membership check)', async () => {
     mockPostQueueRepo.findById.mockResolvedValue(slot);
     expect(await make().byId('slot-1', adminUser)).toEqual(slot);
+    expect(mockClientRepo.findUserClient).not.toHaveBeenCalled();
+  });
+
+  it('editor with membership can fetch slot by id', async () => {
+    mockPostQueueRepo.findById.mockResolvedValue(slot);
+    mockPostQueueRepo.findClientIdById.mockResolvedValue('client-1');
+    mockClientRepo.findUserClient.mockResolvedValue({ permission: ClientPermission.EDITOR });
+    expect(await make().byId('slot-1', editorUser)).toEqual(slot);
+  });
+
+  it('editor without membership cannot fetch slot by id', async () => {
+    mockPostQueueRepo.findById.mockResolvedValue(slot);
+    mockPostQueueRepo.findClientIdById.mockResolvedValue('client-1');
+    mockClientRepo.findUserClient.mockResolvedValue(null);
+    await expect(make().byId('slot-1', editorUser)).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('throws NotFoundException when slot not found by id', async () => {

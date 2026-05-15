@@ -1,9 +1,6 @@
-import { IsInt, IsNotEmpty, IsString, IsTimeZone, IsUUID, Max, Min } from 'class-validator';
+import { IsInt, IsNotEmpty, IsString, IsTimeZone, Max, Min } from 'class-validator';
 
 export class CreateSeoProfileDto {
-  @IsUUID()
-  clientId: string;
-
   @IsString()
   @IsNotEmpty()
   blogContext: string;

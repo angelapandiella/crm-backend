@@ -30,6 +30,7 @@ export class SeoProfileResponseDto {
   publicationDay:   number;
   publicationHour:  number;
   publicationMin:   number;
+  timezone:         string;
   createdAt:        Date;
   updatedAt:        Date;
 
@@ -43,6 +44,7 @@ export class SeoProfileResponseDto {
     dto.publicationDay     = e.publicationDay;
     dto.publicationHour    = e.publicationHour;
     dto.publicationMin     = e.publicationMin;
+    dto.timezone           = e.timezone;
     dto.createdAt          = e.createdAt;
     dto.updatedAt          = e.updatedAt;
     return dto;

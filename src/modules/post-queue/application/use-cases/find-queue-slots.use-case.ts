@@ -32,6 +32,15 @@ export class FindQueueSlotsUseCase {
   async byId(id: string, requestingUser: RequestingUser): Promise<PostQueueEntity> {
     const slot = await this.postQueueRepository.findById(id);
     if (!slot) throw new NotFoundException(new PostQueueNotFoundError(id).message);
+
+    if (requestingUser.role !== 'ADMIN') {
+      const clientId = await this.postQueueRepository.findClientIdById(id);
+      if (!clientId) throw new NotFoundException(new PostQueueNotFoundError(id).message);
+
+      const membership = await this.clientRepository.findUserClient(requestingUser.id, clientId);
+      if (!membership) throw new ForbiddenException(new ClientForbiddenError().message);
+    }
+
     return slot;
   }
 }

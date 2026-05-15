@@ -29,6 +29,14 @@ export class PrismaPostQueueRepository implements IPostQueueRepository {
     return r ? this.toEntity(r) : null;
   }
 
+  async findClientIdById(id: string): Promise<string | null> {
+    const r = await this.prisma.postQueue.findUnique({
+      where:  { id },
+      select: { seoProfile: { select: { clientId: true } } },
+    });
+    return r?.seoProfile?.clientId ?? null;
+  }
+
   async findByProfileId(seoProfileId: string): Promise<PostQueueEntity[]> {
     const records = await this.prisma.postQueue.findMany({
       where:   { seoProfileId },

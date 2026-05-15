@@ -59,8 +59,11 @@ export class PostQueueController {
   @Post(':id/process')
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
-  async processNow(@Param('id') id: string): Promise<{ message: string }> {
-    const slot = await this.findQueueSlotsUseCase.byId(id, {} as RequestingUser);
+  async processNow(
+    @Param('id') id: string,
+    @CurrentUser() user: RequestingUser,
+  ): Promise<{ message: string }> {
+    const slot = await this.findQueueSlotsUseCase.byId(id, user);
     this.orchestratorService.processSlot(slot); // fire-and-forget
     return { message: 'Slot processing triggered' };
   }

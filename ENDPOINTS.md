@@ -51,17 +51,22 @@ Base URL: `/api`
 
 ### Post Queue + Articles
 
-| Method  | Endpoint                       | Access           | Description                                                                                                      |
-| ------- | ------------------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/post-queue/client/:clientId` | Assigned + ADMIN | List all queue slots for a client                                                                                |
-| `GET`   | `/post-queue/:id`              | Assigned + ADMIN | Get specific slot                                                                                                |
-| `PATCH` | `/post-queue/:id/retry`        | ADMIN            | Reset a FAILED slot to PENDING                                                                                   |
-| `POST`  | `/post-queue/:id/process`      | ADMIN            | Manually trigger processing of a slot                                                                            |
-| `GET`   | `/articles/client/:clientId`   | Assigned + ADMIN | List all articles for a client                                                                                   |
-| `GET`   | `/articles/:id`                | Assigned + ADMIN | Get a specific article                                                                                           |
-| `PATCH` | `/articles/:id/approve`        | OWNER + ADMIN    | Approve article; publishes the existing WP draft if `wpPostId` is set, otherwise creates it                      |
-| `PATCH` | `/articles/:id/reject`         | OWNER + ADMIN    | Reject an article                                                                                                |
-| `PATCH` | `/articles/:id/publish`        | OWNER + ADMIN    | **Planned** — transition an existing WP draft (`wpPostId`) to published via `PUT /wp-json/wp/v2/posts/:wpPostId` |
+| Method  | Endpoint                       | Access           | Description                                                                                                |
+| ------- | ------------------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/post-queue/client/:clientId` | Assigned + ADMIN | List all queue slots for a client                                                                          |
+| `GET`   | `/post-queue/:id`              | Assigned + ADMIN | Get a specific slot                                                                                        |
+| `PATCH` | `/post-queue/:id/retry`        | ADMIN            | Reset a FAILED slot to PENDING                                                                             |
+| `POST`  | `/post-queue/:id/process`      | ADMIN            | Manually trigger processing of a slot (fire-and-forget)                                                    |
+| `GET`   | `/articles/client/:clientId`   | Assigned + ADMIN | List all articles for a client                                                                             |
+| `GET`   | `/articles/:id`                | Assigned + ADMIN | Get a specific article                                                                                     |
+| `PATCH` | `/articles/:id/approve`        | OWNER + ADMIN    | Approve article: publishes the existing WP draft if `wpPostId` is set, otherwise creates it as `publish`   |
+| `PATCH` | `/articles/:id/reject`         | OWNER + ADMIN    | Reject an article                                                                                          |
+
+### Health
+
+| Method | Endpoint   | Access | Description                                |
+| ------ | ---------- | ------ | ------------------------------------------ |
+| `GET`  | `/health`  | Public | Liveness probe: `{ status, timestamp }`    |
 
 ---
 
@@ -74,3 +79,4 @@ The cron-based orchestrator (`GenerationOrchestratorService`) runs every minute 
 3. Sends the combined keyword set to Gemini for article generation.
 4. On success, **auto-posts the generated article to WordPress as a `draft`** and stores the `wpPostId` on the article record.
 5. Article status transitions: `GENERATING → REVIEW_PENDING`. Editors review the draft in WordPress before approval.
+6. On `PATCH /articles/:id/approve`, the existing WP draft is transitioned to `publish` (or, if `wpPostId` is missing, a new published post is created from the stored content).

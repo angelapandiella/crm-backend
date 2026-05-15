@@ -38,21 +38,24 @@ export class ApproveArticleUseCase {
     // Mark as APPROVED first
     await this.articleRepository.update(articleId, { status: ArticleStatus.APPROVED });
 
-    // Post to WordPress as draft
-    const wpResult = await this.wordpressService.createDraft(
-      {
-        wpUrl:         client.wpUrl,
-        wpUser:        client.wpUser,
-        wpAppPassword: client.wpAppPassword,
-      },
-      {
-        title:   article.title,
-        content: article.content ?? '',
-        excerpt: article.metaDescription ?? '',
-      },
-    );
+    const credentials = {
+      wpUrl:         client.wpUrl,
+      wpUser:        client.wpUser,
+      wpAppPassword: client.wpAppPassword,
+    };
 
-    // Update article with WP post ID and POSTED status
+    // Happy path: the orchestrator already created a WP draft for this article,
+    // so just transition that draft to status: 'publish'. Fallback: if no
+    // wpPostId is stored (e.g. orchestrator failed before linking), create
+    // the post directly as published from the stored content.
+    const wpResult = article.wpPostId
+      ? await this.wordpressService.publishExisting(credentials, article.wpPostId)
+      : await this.wordpressService.createPublished(credentials, {
+          title:   article.title,
+          content: article.content ?? '',
+          excerpt: article.metaDescription ?? '',
+        });
+
     return this.articleRepository.update(articleId, {
       status:      ArticleStatus.POSTED,
       wpPostId:    wpResult.wpPostId,
