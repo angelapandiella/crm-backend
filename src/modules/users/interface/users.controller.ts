@@ -1,88 +1,88 @@
 import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
-import { JwtAuthGuard } from '@modules/auth/interface/guards/jwt-auth.guard';
-import { RolesGuard } from '@modules/auth/interface/guards/roles.guard';
-import { Roles } from '@modules/auth/interface/decorators/roles.decorator';
-import { CurrentUser } from '@modules/auth/interface/decorators/current-user.decorator';
-import { UserRole } from '../domain/user.entity';
-import { CreateUserUseCase } from '../application/use-cases/create-user.use-case';
-import { FindUserUseCase } from '../application/use-cases/find-user.use-case';
-import { UpdateUserUseCase } from '../application/use-cases/update-user.use-case';
-import { DeactivateUserUseCase } from '../application/use-cases/deactivate-user.use-case';
-import { ReactivateUserUseCase } from '../application/use-cases/reactivate-user.use-case';
-import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
-import { UserResponseDto } from './dto/user-response.dto';
+    Body,
+    Controller,
+    Delete,
+    Get,
+    Param,
+    Patch,
+    Post,
+    UseGuards,
+} from "@nestjs/common";
+import { JwtAuthGuard } from "@modules/auth/interface/guards/jwt-auth.guard";
+import { RolesGuard } from "@modules/auth/interface/guards/roles.guard";
+import { Roles } from "@modules/auth/interface/decorators/roles.decorator";
+import { CurrentUser } from "@modules/auth/interface/decorators/current-user.decorator";
+import { UserRole } from "../domain/user.entity";
+import { CreateUserUseCase } from "../application/use-cases/create-user.use-case";
+import { FindUserUseCase } from "../application/use-cases/find-user.use-case";
+import { UpdateUserUseCase } from "../application/use-cases/update-user.use-case";
+import { DeactivateUserUseCase } from "../application/use-cases/deactivate-user.use-case";
+import { ReactivateUserUseCase } from "../application/use-cases/reactivate-user.use-case";
+import { CreateUserDto } from "./dto/create-user.dto";
+import { UpdateUserDto } from "./dto/update-user.dto";
+import { UserResponseDto } from "./dto/user-response.dto";
 
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Controller('users')
+@Controller("users")
 export class UsersController {
-  constructor(
-    private readonly createUser: CreateUserUseCase,
-    private readonly findUser: FindUserUseCase,
-    private readonly updateUser: UpdateUserUseCase,
-    private readonly deactivateUser: DeactivateUserUseCase,
-    private readonly reactivateUser: ReactivateUserUseCase,
-  ) { }
+    constructor(
+        private readonly createUser: CreateUserUseCase,
+        private readonly findUser: FindUserUseCase,
+        private readonly updateUser: UpdateUserUseCase,
+        private readonly deactivateUser: DeactivateUserUseCase,
+        private readonly reactivateUser: ReactivateUserUseCase,
+    ) {}
 
-  // Solo los administradores pueden crear usuarios, ver todos los usuarios, actualizar o desactivar cualquier usuario.
-  @Post()
-  @Roles(UserRole.ADMIN)
-  async create(@Body() dto: CreateUserDto): Promise<UserResponseDto> {
-    const user = await this.createUser.execute(dto);
-    return UserResponseDto.fromEntity(user);
-  }
+    // Solo los administradores pueden crear usuarios, ver todos los usuarios, actualizar o desactivar cualquier usuario.
+    @Post()
+    @Roles(UserRole.ADMIN)
+    async create(@Body() dto: CreateUserDto): Promise<UserResponseDto> {
+        const user = await this.createUser.execute(dto);
+        return UserResponseDto.fromEntity(user);
+    }
 
-  @Get()
-  @Roles(UserRole.ADMIN)
-  async findAll(): Promise<UserResponseDto[]> {
-    const users = await this.findUser.all();
-    return users.map(UserResponseDto.fromEntity);
-  }
+    @Get()
+    @Roles(UserRole.ADMIN)
+    async findAll(): Promise<UserResponseDto[]> {
+        const users = await this.findUser.all();
+        return users.map(UserResponseDto.fromEntity);
+    }
 
-  // Cualquier usuario autenticado puede ver su propio perfil.
-  @Get('me')
-  async getMe(@CurrentUser('id') id: string): Promise<UserResponseDto> {
-    const user = await this.findUser.byId(id);
-    return UserResponseDto.fromEntity(user);
-  }
+    // Cualquier usuario autenticado puede ver su propio perfil.
+    @Get("me")
+    async getMe(@CurrentUser("id") id: string): Promise<UserResponseDto> {
+        const user = await this.findUser.byId(id);
+        return UserResponseDto.fromEntity(user);
+    }
 
-  @Get(':id')
-  @Roles(UserRole.ADMIN)
-  async findOne(@Param('id') id: string): Promise<UserResponseDto> {
-    const user = await this.findUser.byId(id);
-    return UserResponseDto.fromEntity(user);
-  }
+    @Get(":id")
+    @Roles(UserRole.ADMIN)
+    async findOne(@Param("id") id: string): Promise<UserResponseDto> {
+        const user = await this.findUser.byId(id);
+        return UserResponseDto.fromEntity(user);
+    }
 
-  @Patch(':id')
-  @Roles(UserRole.ADMIN)
-  async update(
-    @Param('id') id: string,
-    @Body() dto: UpdateUserDto,
-  ): Promise<UserResponseDto> {
-    const user = await this.updateUser.execute(id, dto);
-    return UserResponseDto.fromEntity(user);
-  }
+    @Patch(":id")
+    @Roles(UserRole.ADMIN)
+    async update(
+        @Param("id") id: string,
+        @Body() dto: UpdateUserDto,
+    ): Promise<UserResponseDto> {
+        const user = await this.updateUser.execute(id, dto);
+        return UserResponseDto.fromEntity(user);
+    }
 
-  @Delete(':id')
-  @Roles(UserRole.ADMIN)
-  async deactivate(@Param('id') id: string): Promise<{ message: string }> {
-    await this.deactivateUser.execute(id);
-    return { message: 'User deactivated successfully' };
-  }
+    @Delete(":id")
+    @Roles(UserRole.ADMIN)
+    async deactivate(@Param("id") id: string): Promise<{ message: string }> {
+        await this.deactivateUser.execute(id);
+        return { message: "User deactivated successfully" };
+    }
 
-  @Patch(':id/reactivate')
-  @Roles(UserRole.ADMIN)
-  async reactivate(@Param('id') id: string): Promise<{ message: string }> {
-    await this.reactivateUser.execute(id);
-    return { message: 'User reactivated successfully' };
-  }
+    @Patch(":id/reactivate")
+    @Roles(UserRole.ADMIN)
+    async reactivate(@Param("id") id: string): Promise<{ message: string }> {
+        await this.reactivateUser.execute(id);
+        return { message: "User reactivated successfully" };
+    }
 }

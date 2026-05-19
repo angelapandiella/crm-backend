@@ -1,24 +1,24 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable } from "@nestjs/common";
 
 export interface PromptContext {
-  blogContext: string;
-  editorialTone: string;
-  keyword: string;
-  secondaryKeywords?: string[];
+    blogContext: string;
+    editorialTone: string;
+    keyword: string;
+    secondaryKeywords?: string[];
 }
 
 @Injectable()
 export class PromptBuilderService {
-  build(context: PromptContext): string {
-    const secondaryBlock = context.secondaryKeywords?.length
-      ? `\nSECONDARY KEYWORDS:\n${context.secondaryKeywords.join(', ')}`
-      : '';
+    build(context: PromptContext): string {
+        const secondaryBlock = context.secondaryKeywords?.length
+            ? `\nSECONDARY KEYWORDS:\n${context.secondaryKeywords.join(", ")}`
+            : "";
 
-    const secondaryInstructions = context.secondaryKeywords?.length
-      ? `- Naturally incorporate secondary keywords throughout the article without forcing them\n- Secondary keywords should appear at least once but must not disrupt readability`
-      : '';
+        const secondaryInstructions = context.secondaryKeywords?.length
+            ? `- Naturally incorporate secondary keywords throughout the article without forcing them\n- Secondary keywords should appear at least once but must not disrupt readability`
+            : "";
 
-    return `
+        return `
 You are an expert SEO content writer. Your task is to write a complete, high-quality blog article.
 
 BLOG CONTEXT:
@@ -49,5 +49,5 @@ Respond ONLY with a valid JSON object. No markdown fences. No explanation. No ex
   "content": "<h1>Article title here</h1><p>Introduction paragraph...</p><h2>First section</h2><p>Content...</p>"
 }
 `.trim();
-  }
+    }
 }

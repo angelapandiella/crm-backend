@@ -1,39 +1,46 @@
-import { ClientEntity } from './client.entity';
-import { UserClientEntity, ClientPermission } from './user-client.entity';
+import { ClientEntity } from "./client.entity";
+import { UserClientEntity, ClientPermission } from "./user-client.entity";
 
-export const CLIENT_REPOSITORY = Symbol('CLIENT_REPOSITORY');
+export const CLIENT_REPOSITORY = Symbol("CLIENT_REPOSITORY");
 
 export interface CreateClientData {
-  fullName: string;
-  domain: string;
-  wpUrl: string;
-  wpUser: string;
-  wpAppPassword: string;
-  timezone?: string;
-  createdByUserId: string;
+    fullName: string;
+    domain: string;
+    wpUrl: string;
+    wpUser: string;
+    wpAppPassword: string;
+    timezone?: string;
+    createdByUserId: string;
 }
 
 export interface UpdateClientData {
-  fullName?: string;
-  domain?: string;
-  wpUrl?: string;
-  wpUser?: string;
-  wpAppPassword?: string;
-  timezone?: string;
-  isActive?: boolean;
+    fullName?: string;
+    domain?: string;
+    wpUrl?: string;
+    wpUser?: string;
+    wpAppPassword?: string;
+    timezone?: string;
+    isActive?: boolean;
 }
 
 export interface IClientRepository {
-  findById(id: string): Promise<ClientEntity | null>;
-  findByDomain(domain: string): Promise<ClientEntity | null>;
-  findAll(): Promise<ClientEntity[]>;
-  findAllAssigned(userId: string): Promise<ClientEntity[]>;
-  create(data: CreateClientData): Promise<ClientEntity>;
-  update(id: string, data: UpdateClientData): Promise<ClientEntity>;
-  softDelete(id: string): Promise<void>;
-  findUserClient(userId: string, clientId: string): Promise<UserClientEntity | null>;
-  findClientUsers(clientId: string): Promise<UserClientEntity[]>;
-  countOwners(clientId: string): Promise<number>;
-  assignUser(userId: string, clientId: string, permission: ClientPermission): Promise<UserClientEntity>;
-  removeUser(userId: string, clientId: string): Promise<void>;
+    findById(id: string): Promise<ClientEntity | null>;
+    findByDomain(domain: string): Promise<ClientEntity | null>;
+    findAll(): Promise<ClientEntity[]>;
+    findAllAssigned(userId: string): Promise<ClientEntity[]>;
+    create(data: CreateClientData): Promise<ClientEntity>;
+    update(id: string, data: UpdateClientData): Promise<ClientEntity>;
+    softDelete(id: string): Promise<void>;
+    findUserClient(
+        userId: string,
+        clientId: string,
+    ): Promise<UserClientEntity | null>;
+    findClientUsers(clientId: string): Promise<UserClientEntity[]>;
+    countOwners(clientId: string): Promise<number>;
+    assignUser(
+        userId: string,
+        clientId: string,
+        permission: ClientPermission,
+    ): Promise<UserClientEntity>;
+    removeUser(userId: string, clientId: string): Promise<void>;
 }

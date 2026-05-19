@@ -1,12 +1,12 @@
-import { IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import { KeywordPriority } from '../../domain/seo-keyword.entity';
+import { IsEnum, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { KeywordPriority } from "../../domain/seo-keyword.entity";
 
 export class CreateKeywordDto {
-  @IsString()
-  @IsNotEmpty()
-  keyword: string;
+    @IsString()
+    @IsNotEmpty()
+    keyword: string;
 
-  @IsEnum(KeywordPriority)
-  @IsOptional()
-  priority?: KeywordPriority;
+    @IsEnum(KeywordPriority)
+    @IsOptional()
+    priority?: KeywordPriority;
 }

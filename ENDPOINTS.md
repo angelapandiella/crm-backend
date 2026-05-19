@@ -26,10 +26,10 @@ Base URL: `/api`
 
 | Method   | Endpoint                     | Access                 | Description                                              |
 | -------- | ---------------------------- | ---------------------- | -------------------------------------------------------- |
-| `POST`   | `/clients`                   | Authenticated          | Create a new client (creator becomes OWNER)              |
+| `POST`   | `/clients`                   | Authenticated          | Create a new client (creator becomes OWNER). Verifies the WordPress credentials against `GET /wp-json/wp/v2/users/me` before persisting; bad URL / wrong user / wrong password → `400` with the WP error |
 | `GET`    | `/clients`                   | Authenticated          | List clients (ADMIN sees all, EDITOR sees assigned only) |
 | `GET`    | `/clients/:id`               | Assigned users + ADMIN | Get a client by ID                                       |
-| `PATCH`  | `/clients/:id`               | OWNER + ADMIN          | Update a client by ID                                    |
+| `PATCH`  | `/clients/:id`               | OWNER + ADMIN          | Update a client by ID. If `wpUrl` / `wpUser` / `wpAppPassword` change, the new credential set is re-verified against WordPress before persisting (same 400 rule as POST) |
 | `DELETE` | `/clients/:id`               | OWNER + ADMIN          | Deactivate a client by ID (soft delete)                  |
 | `PATCH`  | `/clients/:id/reactivate`    | OWNER + ADMIN          | Reactivate a client by ID                                |
 | `GET`    | `/clients/:id/users`         | Assigned users + ADMIN | List all users assigned to a client                      |
@@ -49,18 +49,35 @@ Base URL: `/api`
 | `DELETE` | `/seo-profiles/:clientId/keywords/:keywordId`            | OWNER + ADMIN    | Soft delete a keyword                                                    |
 | `PATCH`  | `/seo-profiles/:clientId/keywords/:keywordId/reactivate` | OWNER + ADMIN    | Reactivate a keyword                                                     |
 
+> **Important:** keyword mutations no longer auto-regenerate the queue. Profile and keyword endpoints only manage the keyword list — to materialise queue slots from the current active keyword set, the client must explicitly call `POST /post-queue/client/:clientId/generate` (see below).
+
 ### Post Queue + Articles
 
-| Method  | Endpoint                       | Access           | Description                                                                                                |
-| ------- | ------------------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/post-queue/client/:clientId` | Assigned + ADMIN | List all queue slots for a client                                                                          |
-| `GET`   | `/post-queue/:id`              | Assigned + ADMIN | Get a specific slot                                                                                        |
-| `PATCH` | `/post-queue/:id/retry`        | ADMIN            | Reset a FAILED slot to PENDING                                                                             |
-| `POST`  | `/post-queue/:id/process`      | ADMIN            | Manually trigger processing of a slot (fire-and-forget)                                                    |
-| `GET`   | `/articles/client/:clientId`   | Assigned + ADMIN | List all articles for a client                                                                             |
-| `GET`   | `/articles/:id`                | Assigned + ADMIN | Get a specific article                                                                                     |
-| `PATCH` | `/articles/:id/approve`        | OWNER + ADMIN    | Approve article: publishes the existing WP draft if `wpPostId` is set, otherwise creates it as `publish`   |
-| `PATCH` | `/articles/:id/reject`         | OWNER + ADMIN    | Reject an article                                                                                          |
+| Method   | Endpoint                                | Access           | Description                                                                                                |
+| -------- | --------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/post-queue/client/:clientId`          | Assigned + ADMIN | List all queue slots for a client                                                                          |
+| `POST`   | `/post-queue/client/:clientId/generate` | OWNER + ADMIN    | Generate slots from active keywords; returns `{ created, skipped }`. Idempotent — same date never duplicated |
+| `DELETE` | `/post-queue/client/:clientId`          | OWNER + ADMIN    | Clear queue slots. Body `{ statuses?: ('PENDING' \| 'FAILED' \| 'CANCELLED')[] }`. Default: all three. Returns `{ deleted }`. Never touches `PROCESSING` or `COMPLETED` |
+| `GET`    | `/post-queue/:id`                       | Assigned + ADMIN | Get a specific slot                                                                                        |
+| `PATCH`  | `/post-queue/:id/retry`                 | ADMIN            | Reset a FAILED slot to PENDING                                                                             |
+| `POST`   | `/post-queue/:id/process`               | ADMIN            | Manually trigger processing of a slot (fire-and-forget)                                                    |
+| `GET`    | `/articles/client/:clientId`            | Assigned + ADMIN | List all articles for a client                                                                             |
+| `GET`    | `/articles/:id`                         | Assigned + ADMIN | Get a specific article                                                                                     |
+| `PATCH`  | `/articles/:id`                         | OWNER + ADMIN    | Edit `title` / `content` / `metaDescription` while status is `REVIEW_PENDING`. Syncs WP draft if `wpPostId` is set; WP failure → 502, no local changes persisted |
+| `PATCH`  | `/articles/:id/approve`                 | OWNER + ADMIN    | Approve article: publishes the existing WP draft if `wpPostId` is set, otherwise creates it as `publish`   |
+| `PATCH`  | `/articles/:id/reject`                  | OWNER + ADMIN    | Reject an article                                                                                          |
+
+#### Queue lifecycle notes
+
+- **Slot creation is explicit.** `POST /post-queue/client/:clientId/generate` is the only path that materialises slots. It loads the SEO profile + active keywords, spreads `articlesPerMonth` dates across the current and next calendar month at the configured `publicationDay`/`publicationHour`/`publicationMin` in the profile timezone, and assigns keywords round-robin (priority HIGH → MEDIUM → LOW). Past dates are skipped; dates that already have a slot are skipped (idempotent). Calling it with no active keywords returns `{ created: 0, skipped: 0 }`.
+- **Clear semantics.** `DELETE /post-queue/client/:clientId` only ever touches `PENDING`, `FAILED`, or `CANCELLED` slots. `PROCESSING` slots (in flight, the orchestrator will resolve them) and `COMPLETED` slots (linked to real articles — historical record) are preserved even if explicitly requested via the body.
+- **Re-generate-from-scratch flow.** Call `DELETE /post-queue/client/:clientId` then `POST /post-queue/client/:clientId/generate`. The generator's idempotency means safe re-runs without the delete leave existing future slots in place.
+
+#### Article edit notes
+
+- `PATCH /articles/:id` is only valid while `status === REVIEW_PENDING`. Any other status → `400 ArticleNotEditableError`.
+- Body validation: `title` must be ≥ 5 chars, `content` non-empty if provided, `metaDescription` ≤ 160 chars (mirrors the orchestrator's truncation).
+- If the article has a `wpPostId`, the use case calls `PUT /wp-json/wp/v2/posts/:wpPostId` with the merged `{ title, content, excerpt }` (status stays `draft`) before touching the DB. If WordPress rejects, the endpoint returns `502` with the WP error and **no local changes are persisted** — the local article row and the WP draft stay in sync.
 
 ### Health
 
@@ -70,13 +87,17 @@ Base URL: `/api`
 
 ---
 
-### Generation Flow (internal — no HTTP endpoint)
+### Generation Flow
 
-The cron-based orchestrator (`GenerationOrchestratorService`) runs every minute and handles slot processing automatically:
+Two pieces work together: an HTTP-triggered slot creator and a cron-driven processor.
 
-1. Picks the **primary keyword** from the slot (assigned via round-robin, ordered HIGH → MEDIUM → LOW).
+**Slot creation (HTTP).** Operators call `POST /post-queue/client/:clientId/generate` (OWNER + ADMIN) when they want to materialise slots from the current SEO profile + active keywords. Dates and round-robin keyword assignment are computed in this step. Idempotent: re-running never duplicates an existing future date.
+
+**Slot processing (cron, internal — no HTTP endpoint).** The `GenerationOrchestratorService` runs every minute and picks up due `PENDING` slots:
+
+1. Picks the **primary keyword** from the slot (assigned at creation, ordered HIGH → MEDIUM → LOW).
 2. Picks up to **2 secondary keywords** from the remaining active keywords in the profile, by priority.
 3. Sends the combined keyword set to Gemini for article generation.
 4. On success, **auto-posts the generated article to WordPress as a `draft`** and stores the `wpPostId` on the article record.
-5. Article status transitions: `GENERATING → REVIEW_PENDING`. Editors review the draft in WordPress before approval.
+5. Article status transitions: `GENERATING → REVIEW_PENDING`. Editors then review the draft (and may edit it inline via `PATCH /articles/:id`, which keeps the WP draft in sync).
 6. On `PATCH /articles/:id/approve`, the existing WP draft is transitioned to `publish` (or, if `wpPostId` is missing, a new published post is created from the stored content).

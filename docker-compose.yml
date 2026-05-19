@@ -12,5 +12,46 @@ services:
         volumes:
             - postgres_data:/var/lib/postgresql/data
 
+    # Local WordPress for end-to-end testing of the article pipeline.
+    # See README "WordPress dev sandbox" for the App Password setup.
+    wordpress_db:
+        image: mariadb:11
+        container_name: crm-wordpress-db
+        restart: always
+        environment:
+            MYSQL_ROOT_PASSWORD: rootpass
+            MYSQL_DATABASE: wordpress
+            MYSQL_USER: wordpress
+            MYSQL_PASSWORD: wordpress
+        volumes:
+            - wordpress_db_data:/var/lib/mysql
+
+    wordpress:
+        image: wordpress:6.4-php8.2-apache
+        container_name: crm-wordpress
+        restart: always
+        depends_on:
+            - wordpress_db
+        environment:
+            WORDPRESS_DB_HOST: wordpress_db:3306
+            WORDPRESS_DB_USER: wordpress
+            WORDPRESS_DB_PASSWORD: wordpress
+            WORDPRESS_DB_NAME: wordpress
+        ports:
+            - "8080:80"
+        volumes:
+            - wordpress_data:/var/www/html
+            # mu-plugins are auto-loaded by WP. We use one to force-enable the
+            # Application Passwords UI over plain HTTP (disabled by default
+            # since the site isn't on HTTPS). See README.
+            - ./wordpress/mu-plugins:/var/www/html/wp-content/mu-plugins
+            # Pre-baked .htaccess so the REST API works on a fresh install
+            # without having to click Save Changes in Settings → Permalinks.
+            # The HTTP_AUTHORIZATION line is required for Application Password
+            # Basic auth to survive Apache.
+            - ./wordpress/.htaccess:/var/www/html/.htaccess
+
 volumes:
     postgres_data:
+    wordpress_db_data:
+    wordpress_data:

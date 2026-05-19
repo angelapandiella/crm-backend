@@ -31,6 +31,25 @@
 $ npm install
 ```
 
+## WordPress dev sandbox
+
+A local WordPress is bundled into `docker-compose.yml` so you can exercise the article pipeline end-to-end without a real WP install.
+
+```bash
+$ docker compose up -d wordpress
+```
+
+The compose service mounts `wordpress/mu-plugins/` into the container. The bundled mu-plugin (`enable-app-passwords.php`) does two dev-only tweaks: force-enables the Application Passwords UI over plain HTTP (WordPress hides it on non-HTTPS by default), and switches the site to pretty permalinks on first run so the REST API at `/wp-json/wp/v2/...` resolves instead of 404-ing.
+
+1. Open `http://localhost:8080`. The first request runs the WP installer — pick any title, set an admin user (e.g. `admin` / `admin`), confirm.
+2. Log in and go to **Users → Profile**. Scroll to the bottom — you should now see the **Application Passwords** section with a "New Application Password Name" input (if you only see the disclaimer instead, the mu-plugin isn't loading; `docker compose restart wordpress` and reload). Create one named `crm` and copy the generated string (spaces are part of it, but WP also accepts the no-space form).
+3. When creating a client in the CRM, set:
+   - `wpUrl` → `http://localhost:8080`
+   - `wpUser` → the WP admin username
+   - `wpAppPassword` → the App Password from step 2
+
+On `POST /clients` and `PATCH /clients/:id`, the backend probes `GET /wp-json/wp/v2/users/me` with the supplied credentials before persisting. Bad URL / wrong user / wrong password → `400` with the WP error, and nothing is saved.
+
 ## Compile and run the project
 
 ```bash
