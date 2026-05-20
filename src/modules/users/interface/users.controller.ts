@@ -3,6 +3,8 @@ import {
     Controller,
     Delete,
     Get,
+    HttpCode,
+    HttpStatus,
     Param,
     Patch,
     Post,
@@ -18,8 +20,11 @@ import { FindUserUseCase } from "../application/use-cases/find-user.use-case";
 import { UpdateUserUseCase } from "../application/use-cases/update-user.use-case";
 import { DeactivateUserUseCase } from "../application/use-cases/deactivate-user.use-case";
 import { ReactivateUserUseCase } from "../application/use-cases/reactivate-user.use-case";
+import { ChangePasswordUseCase } from "../application/use-cases/change-password.use-case";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
+import { UpdateMeDto } from "./dto/update-me.dto";
+import { ChangePasswordDto } from "./dto/change-password.dto";
 import { UserResponseDto } from "./dto/user-response.dto";
 
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -31,6 +36,7 @@ export class UsersController {
         private readonly updateUser: UpdateUserUseCase,
         private readonly deactivateUser: DeactivateUserUseCase,
         private readonly reactivateUser: ReactivateUserUseCase,
+        private readonly changePassword: ChangePasswordUseCase,
     ) {}
 
     // Solo los administradores pueden crear usuarios, ver todos los usuarios, actualizar o desactivar cualquier usuario.
@@ -53,6 +59,25 @@ export class UsersController {
     async getMe(@CurrentUser("id") id: string): Promise<UserResponseDto> {
         const user = await this.findUser.byId(id);
         return UserResponseDto.fromEntity(user);
+    }
+
+    // Cualquier usuario autenticado puede editar su propio perfil (sin role).
+    @Patch("me")
+    async updateMe(
+        @CurrentUser("id") id: string,
+        @Body() dto: UpdateMeDto,
+    ): Promise<UserResponseDto> {
+        const user = await this.updateUser.execute(id, dto);
+        return UserResponseDto.fromEntity(user);
+    }
+
+    @Patch("me/password")
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async changeOwnPassword(
+        @CurrentUser("id") id: string,
+        @Body() dto: ChangePasswordDto,
+    ): Promise<void> {
+        await this.changePassword.execute(id, dto);
     }
 
     @Get(":id")

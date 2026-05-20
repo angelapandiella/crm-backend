@@ -27,8 +27,11 @@ export class ArticleNotEditableError extends Error {
 }
 
 export class LLMGenerationError extends Error {
-    constructor(message: string) {
+    readonly permanent: boolean;
+
+    constructor(message: string, options: { permanent?: boolean } = {}) {
         super(`LLM generation error: ${message}`);
         this.name = "LLMGenerationError";
+        this.permanent = options.permanent ?? false;
     }
 }

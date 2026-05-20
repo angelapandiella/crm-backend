@@ -17,6 +17,8 @@ Base URL: `/api`
 | `POST`   | `/users`                | ADMIN         | Create a new user                            |
 | `GET`    | `/users`                | ADMIN         | List all users                               |
 | `GET`    | `/users/me`             | Authenticated | Get the current authenticated user's profile |
+| `PATCH`  | `/users/me`             | Authenticated | Update own profile (`email?`, `fullName?`). Role cannot be changed here |
+| `PATCH`  | `/users/me/password`    | Authenticated | Change own password (`currentPassword`, `newPassword`). Invalidates refresh token; returns `204` |
 | `GET`    | `/users/:id`            | ADMIN         | Get a user by ID                             |
 | `PATCH`  | `/users/:id`            | ADMIN         | Update a user by ID                          |
 | `PATCH`  | `/users/:id/reactivate` | ADMIN         | Reactivate a user by ID                      |

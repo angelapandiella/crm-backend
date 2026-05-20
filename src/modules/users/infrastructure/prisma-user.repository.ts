@@ -63,6 +63,13 @@ export class PrismaUserRepository implements IUserRepository {
         return this.toEntity(record);
     }
 
+    async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
+        await this.prisma.user.update({
+            where: { id },
+            data: { passwordHash, refreshTokenHash: null },
+        });
+    }
+
     async updateLastLogin(id: string): Promise<void> {
         await this.prisma.user.update({
             where: { id },

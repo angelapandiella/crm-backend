@@ -30,11 +30,22 @@ export class GeminiService {
                 model: this.model,
                 generationConfig: {
                     responseMimeType: "application/json", // forces Gemini to return valid, fully-escaped JSON
+                    maxOutputTokens: 16384,
                 },
             });
 
             const result = await model.generateContent(prompt);
+            const finishReason = result.response.candidates?.[0]?.finishReason;
             const text = result.response.text().trim();
+
+            if (finishReason && finishReason !== "STOP") {
+                this.logger.error(
+                    `Gemini finished with non-STOP reason: ${finishReason}. Output length: ${text.length} chars.`,
+                );
+                throw new LLMGenerationError(
+                    `LLM response incomplete (finishReason=${finishReason}). The article may have exceeded the output token budget.`,
+                );
+            }
 
             return this.parseResponse(text);
         } catch (err) {
@@ -72,9 +83,13 @@ export class GeminiService {
                 metaDescription: String(parsed.metaDescription).slice(0, 160),
                 content: String(parsed.content).trim(),
             };
-        } catch {
+        } catch (err) {
+            const reason = err instanceof Error ? err.message : String(err);
+            this.logger.error(
+                `LLM JSON parse failed (${reason}). Raw length: ${cleaned.length}. Raw (first 2000 chars): ${cleaned.slice(0, 2000)}`,
+            );
             throw new LLMGenerationError(
-                `Could not parse LLM response as JSON. Raw: ${cleaned.slice(0, 200)}`,
+                `Could not parse LLM response as JSON (${reason}). Raw length: ${cleaned.length} chars.`,
             );
         }
     }

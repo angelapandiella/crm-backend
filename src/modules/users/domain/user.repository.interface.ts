@@ -22,6 +22,7 @@ export interface IUserRepository {
     findAll(): Promise<UserEntity[]>;
     create(data: CreateUserData): Promise<UserEntity>;
     update(id: string, data: UpdateUserData): Promise<UserEntity>;
+    updatePasswordHash(id: string, passwordHash: string): Promise<void>;
     updateLastLogin(id: string): Promise<void>;
     updateRefreshToken(id: string, tokenHash: string | null): Promise<void>;
 }

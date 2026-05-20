@@ -18,3 +18,10 @@ export class UserInactiveError extends Error {
         this.name = "UserInactiveError";
     }
 }
+
+export class IncorrectPasswordError extends Error {
+    constructor() {
+        super("La contraseña actual no es correcta");
+        this.name = "IncorrectPasswordError";
+    }
+}

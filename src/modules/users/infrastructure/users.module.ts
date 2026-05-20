@@ -6,6 +6,7 @@ import { FindUserUseCase } from "../application/use-cases/find-user.use-case";
 import { UpdateUserUseCase } from "../application/use-cases/update-user.use-case";
 import { DeactivateUserUseCase } from "../application/use-cases/deactivate-user.use-case";
 import { ReactivateUserUseCase } from "../application/use-cases/reactivate-user.use-case";
+import { ChangePasswordUseCase } from "../application/use-cases/change-password.use-case";
 import { UsersController } from "../interface/users.controller";
 
 @Module({
@@ -17,6 +18,7 @@ import { UsersController } from "../interface/users.controller";
         UpdateUserUseCase,
         DeactivateUserUseCase,
         ReactivateUserUseCase,
+        ChangePasswordUseCase,
     ],
     exports: [USER_REPOSITORY, FindUserUseCase],
 })
