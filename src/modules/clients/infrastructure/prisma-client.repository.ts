@@ -111,6 +111,17 @@ export class PrismaClientRepository implements IClientRepository {
         return record ? this.toUserClientEntity(record) : null;
     }
 
+    async findUserClientsForUser(
+        userId: string,
+        clientIds: string[],
+    ): Promise<UserClientEntity[]> {
+        if (clientIds.length === 0) return [];
+        const records = await this.prisma.userClient.findMany({
+            where: { userId, clientId: { in: clientIds } },
+        });
+        return records.map(this.toUserClientEntity.bind(this));
+    }
+
     async findClientUsers(clientId: string): Promise<UserClientEntity[]> {
         const records = await this.prisma.userClient.findMany({
             where: { clientId },

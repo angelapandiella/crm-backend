@@ -23,6 +23,7 @@ const mockClientRepo = {
     findAll: jest.fn(),
     findAllAssigned: jest.fn(),
     findUserClient: jest.fn(),
+    findUserClientsForUser: jest.fn(),
     findClientUsers: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),

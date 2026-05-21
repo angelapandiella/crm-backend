@@ -11,20 +11,17 @@ import {
     UseGuards,
 } from "@nestjs/common";
 import { JwtAuthGuard } from "../../auth/interface/guards/jwt-auth.guard";
-import { RolesGuard } from "../../auth/interface/guards/roles.guard";
-import { Roles } from "../../auth/interface/decorators/roles.decorator";
 import { CurrentUser } from "../../auth/interface/decorators/current-user.decorator";
 import type { RequestingUser } from "../../clients/application/client-permission.helper";
-import { UserRole } from "../../users/domain/user.entity";
 import { FindQueueSlotsUseCase } from "../application/use-cases/find-queue-slots.use-case";
 import { RetrySlotUseCase } from "../application/use-cases/retry-slot.use-case";
 import { ClearQueueSlotsUseCase } from "../application/use-cases/clear-queue-slots.use-case";
 import { GenerateQueueForClientUseCase } from "../application/use-cases/generate-queue-for-client.use-case";
-import { GenerationOrchestratorService } from "../application/services/generation-orchestrator.service";
+import { ProcessSlotManuallyUseCase } from "../application/use-cases/process-slot-manually.use-case";
 import { PostQueueResponseDto } from "./dto/post-queue-response.dto";
 import { ClearQueueDto } from "./dto/clear-queue.dto";
 
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard)
 @Controller("post-queue")
 export class PostQueueController {
     constructor(
@@ -32,7 +29,7 @@ export class PostQueueController {
         private readonly retrySlotUseCase: RetrySlotUseCase,
         private readonly clearQueueSlotsUseCase: ClearQueueSlotsUseCase,
         private readonly generateQueueForClientUseCase: GenerateQueueForClientUseCase,
-        private readonly orchestratorService: GenerationOrchestratorService,
+        private readonly processSlotManuallyUseCase: ProcessSlotManuallyUseCase,
     ) {}
 
     @Get("client/:clientId")
@@ -80,28 +77,28 @@ export class PostQueueController {
         return PostQueueResponseDto.fromEntity(slot);
     }
 
-    // Manually retry a FAILED slot — ADMIN only
+    // Manually retry a FAILED slot — OWNER + ADMIN
     @Patch(":id/retry")
-    @Roles(UserRole.ADMIN)
     @HttpCode(HttpStatus.OK)
-    async retry(@Param("id") id: string): Promise<{ message: string }> {
-        await this.retrySlotUseCase.execute(id);
+    async retry(
+        @Param("id") id: string,
+        @CurrentUser() user: RequestingUser,
+    ): Promise<{ message: string }> {
+        await this.retrySlotUseCase.execute(id, user);
         return {
             message:
                 "Slot reset to PENDING — will be processed on next cron tick",
         };
     }
 
-    // Manually trigger processing of a specific slot — ADMIN only
+    // Manually trigger processing of a specific slot — OWNER + ADMIN. Fire-and-forget.
     @Post(":id/process")
-    @Roles(UserRole.ADMIN)
     @HttpCode(HttpStatus.OK)
     async processNow(
         @Param("id") id: string,
         @CurrentUser() user: RequestingUser,
     ): Promise<{ message: string }> {
-        const slot = await this.findQueueSlotsUseCase.byId(id, user);
-        this.orchestratorService.processSlot(slot); // fire-and-forget
+        await this.processSlotManuallyUseCase.execute(id, user);
         return { message: "Slot processing triggered" };
     }
 }

@@ -32,8 +32,12 @@ export class ClientResponseDto {
     createdAt: Date;
     updatedAt: Date;
     createdByUserId: string;
+    mePermission: ClientPermission | null;
 
-    static fromEntity(e: ClientEntity): ClientResponseDto {
+    static fromEntity(
+        e: ClientEntity,
+        mePermission: ClientPermission | null = null,
+    ): ClientResponseDto {
         const dto = new ClientResponseDto();
         dto.id = e.id;
         dto.fullName = e.fullName;
@@ -45,6 +49,7 @@ export class ClientResponseDto {
         dto.createdAt = e.createdAt;
         dto.updatedAt = e.updatedAt;
         dto.createdByUserId = e.createdByUserId;
+        dto.mePermission = mePermission;
         return dto;
     }
 }

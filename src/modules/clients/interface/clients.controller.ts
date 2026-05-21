@@ -5,6 +5,7 @@ import {
     Get,
     HttpCode,
     HttpStatus,
+    Inject,
     Param,
     Patch,
     Post,
@@ -27,6 +28,13 @@ import {
     UserClientResponseDto,
 } from "./dto/client-response.dto";
 import type { RequestingUser } from "../application/client-permission.helper";
+import { CLIENT_REPOSITORY } from "../domain/client.repository.interface";
+import type { IClientRepository } from "../domain/client.repository.interface";
+import {
+    ClientPermission,
+    UserClientEntity,
+} from "../domain/user-client.entity";
+import type { ClientEntity } from "../domain/client.entity";
 
 @UseGuards(JwtAuthGuard)
 @Controller("clients")
@@ -39,7 +47,39 @@ export class ClientsController {
         private readonly assignUserUseCase: AssignUserUseCase,
         private readonly removeUserUseCase: RemoveUserUseCase,
         private readonly reactivateClientUseCase: ReactivateClientUseCase,
+        @Inject(CLIENT_REPOSITORY)
+        private readonly clientRepository: IClientRepository,
     ) {}
+
+    private async resolveMePermission(
+        userId: string,
+        clientId: string,
+    ): Promise<ClientPermission | null> {
+        const membership = await this.clientRepository.findUserClient(
+            userId,
+            clientId,
+        );
+        return membership?.permission ?? null;
+    }
+
+    private async toResponseList(
+        clients: ClientEntity[],
+        userId: string,
+    ): Promise<ClientResponseDto[]> {
+        const memberships = await this.clientRepository.findUserClientsForUser(
+            userId,
+            clients.map((c) => c.id),
+        );
+        const byClient = new Map<string, UserClientEntity>(
+            memberships.map((m) => [m.clientId, m]),
+        );
+        return clients.map((c) =>
+            ClientResponseDto.fromEntity(
+                c,
+                byClient.get(c.id)?.permission ?? null,
+            ),
+        );
+    }
 
     // ── Clients ──────────────────────────────────────────────────────────────────
 
@@ -52,7 +92,7 @@ export class ClientsController {
             ...dto,
             requestedById: user.id,
         });
-        return ClientResponseDto.fromEntity(client);
+        return ClientResponseDto.fromEntity(client, ClientPermission.OWNER);
     }
 
     @Get()
@@ -60,7 +100,7 @@ export class ClientsController {
         @CurrentUser() user: RequestingUser,
     ): Promise<ClientResponseDto[]> {
         const clients = await this.findClientUseCase.allForUser(user);
-        return clients.map(ClientResponseDto.fromEntity);
+        return this.toResponseList(clients, user.id);
     }
 
     @Get(":id")
@@ -69,7 +109,8 @@ export class ClientsController {
         @CurrentUser() user: RequestingUser,
     ): Promise<ClientResponseDto> {
         const client = await this.findClientUseCase.byId(id, user);
-        return ClientResponseDto.fromEntity(client);
+        const mePermission = await this.resolveMePermission(user.id, id);
+        return ClientResponseDto.fromEntity(client, mePermission);
     }
 
     @Patch(":id")
@@ -79,7 +120,8 @@ export class ClientsController {
         @CurrentUser() user: RequestingUser,
     ): Promise<ClientResponseDto> {
         const client = await this.updateClientUseCase.execute(id, dto, user);
-        return ClientResponseDto.fromEntity(client);
+        const mePermission = await this.resolveMePermission(user.id, id);
+        return ClientResponseDto.fromEntity(client, mePermission);
     }
 
     @Delete(":id")

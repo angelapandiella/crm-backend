@@ -12,6 +12,7 @@ import { GenerateQueueForClientUseCase } from "../application/use-cases/generate
 import { FindQueueSlotsUseCase } from "../application/use-cases/find-queue-slots.use-case";
 import { RetrySlotUseCase } from "../application/use-cases/retry-slot.use-case";
 import { ClearQueueSlotsUseCase } from "../application/use-cases/clear-queue-slots.use-case";
+import { ProcessSlotManuallyUseCase } from "../application/use-cases/process-slot-manually.use-case";
 import { PostQueueController } from "../interface/post-queue.controller";
 
 @Module({
@@ -31,6 +32,7 @@ import { PostQueueController } from "../interface/post-queue.controller";
         FindQueueSlotsUseCase,
         RetrySlotUseCase,
         ClearQueueSlotsUseCase,
+        ProcessSlotManuallyUseCase,
     ],
     exports: [POST_QUEUE_REPOSITORY],
 })

@@ -61,8 +61,8 @@ Base URL: `/api`
 | `POST`   | `/post-queue/client/:clientId/generate` | OWNER + ADMIN    | Generate slots from active keywords; returns `{ created, skipped }`. Idempotent — same date never duplicated |
 | `DELETE` | `/post-queue/client/:clientId`          | OWNER + ADMIN    | Clear queue slots. Body `{ statuses?: ('PENDING' \| 'FAILED' \| 'CANCELLED')[] }`. Default: all three. Returns `{ deleted }`. Never touches `PROCESSING` or `COMPLETED` |
 | `GET`    | `/post-queue/:id`                       | Assigned + ADMIN | Get a specific slot                                                                                        |
-| `PATCH`  | `/post-queue/:id/retry`                 | ADMIN            | Reset a FAILED slot to PENDING                                                                             |
-| `POST`   | `/post-queue/:id/process`               | ADMIN            | Manually trigger processing of a slot (fire-and-forget)                                                    |
+| `PATCH`  | `/post-queue/:id/retry`                 | OWNER + ADMIN    | Reset a FAILED slot to PENDING                                                                             |
+| `POST`   | `/post-queue/:id/process`               | OWNER + ADMIN    | Manually trigger processing of a slot (fire-and-forget)                                                    |
 | `GET`    | `/articles/client/:clientId`            | Assigned + ADMIN | List all articles for a client                                                                             |
 | `GET`    | `/articles/:id`                         | Assigned + ADMIN | Get a specific article                                                                                     |
 | `PATCH`  | `/articles/:id`                         | OWNER + ADMIN    | Edit `title` / `content` / `metaDescription` while status is `REVIEW_PENDING`. Syncs WP draft if `wpPostId` is set; WP failure → 502, no local changes persisted |

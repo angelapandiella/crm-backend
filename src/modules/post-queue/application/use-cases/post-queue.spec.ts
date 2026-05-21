@@ -320,30 +320,70 @@ describe("FindQueueSlotsUseCase", () => {
 describe("RetrySlotUseCase", () => {
     const mockPostQueueRepo = {
         findById: jest.fn(),
+        findClientIdById: jest.fn(),
         updateStatus: jest.fn(),
+    };
+    const mockClientRepo = {
+        findUserClient: jest.fn(),
     };
 
     function make() {
-        return new RetrySlotUseCase(mockPostQueueRepo as any);
+        return new RetrySlotUseCase(
+            mockPostQueueRepo as any,
+            mockClientRepo as any,
+        );
     }
 
+    const admin = { id: "admin-1", role: "ADMIN" } as const;
+    const editorOwner = { id: "editor-1", role: "EDITOR" } as const;
+    const editorOther = { id: "editor-2", role: "EDITOR" } as const;
     const failedSlot = { id: "slot-1", status: QueueStatus.FAILED };
 
-    beforeEach(() => jest.clearAllMocks());
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockPostQueueRepo.findClientIdById.mockResolvedValue("client-1");
+        mockClientRepo.findUserClient.mockResolvedValue(null);
+    });
 
-    it("resets a FAILED slot to PENDING", async () => {
+    it("resets a FAILED slot to PENDING (ADMIN)", async () => {
         mockPostQueueRepo.findById.mockResolvedValue(failedSlot);
         mockPostQueueRepo.updateStatus.mockResolvedValue(undefined);
-        await make().execute("slot-1");
+        await make().execute("slot-1", admin);
         expect(mockPostQueueRepo.updateStatus).toHaveBeenCalledWith(
             "slot-1",
             QueueStatus.PENDING,
         );
     });
 
+    it("resets a FAILED slot to PENDING (OWNER)", async () => {
+        mockPostQueueRepo.findById.mockResolvedValue(failedSlot);
+        mockClientRepo.findUserClient.mockResolvedValue({
+            permission: ClientPermission.OWNER,
+        });
+        await make().execute("slot-1", editorOwner);
+        expect(mockPostQueueRepo.updateStatus).toHaveBeenCalled();
+    });
+
+    it("throws ForbiddenException when EDITOR without OWNER", async () => {
+        mockPostQueueRepo.findById.mockResolvedValue(failedSlot);
+        mockClientRepo.findUserClient.mockResolvedValue({
+            permission: ClientPermission.EDITOR,
+        });
+        await expect(
+            make().execute("slot-1", editorOther),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it("throws ForbiddenException when EDITOR without membership", async () => {
+        mockPostQueueRepo.findById.mockResolvedValue(failedSlot);
+        await expect(
+            make().execute("slot-1", editorOther),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
     it("throws NotFoundException when slot not found", async () => {
         mockPostQueueRepo.findById.mockResolvedValue(null);
-        await expect(make().execute("missing")).rejects.toBeInstanceOf(
+        await expect(make().execute("missing", admin)).rejects.toBeInstanceOf(
             NotFoundException,
         );
     });
@@ -353,7 +393,7 @@ describe("RetrySlotUseCase", () => {
             id: "slot-1",
             status: QueueStatus.COMPLETED,
         });
-        await expect(make().execute("slot-1")).rejects.toBeInstanceOf(
+        await expect(make().execute("slot-1", admin)).rejects.toBeInstanceOf(
             BadRequestException,
         );
     });
@@ -365,7 +405,7 @@ describe("RetrySlotUseCase", () => {
         QueueStatus.CANCELLED,
     ])("throws BadRequestException for status %s", async (status) => {
         mockPostQueueRepo.findById.mockResolvedValue({ id: "slot-1", status });
-        await expect(make().execute("slot-1")).rejects.toBeInstanceOf(
+        await expect(make().execute("slot-1", admin)).rejects.toBeInstanceOf(
             BadRequestException,
         );
     });
