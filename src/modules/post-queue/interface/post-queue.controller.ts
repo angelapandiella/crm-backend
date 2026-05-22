@@ -8,8 +8,14 @@ import {
     Param,
     Patch,
     Post,
+    Query,
     UseGuards,
 } from "@nestjs/common";
+import {
+    PaginatedResponseDto,
+    PaginationQueryDto,
+    resolvePagination,
+} from "@shared/pagination";
 import { JwtAuthGuard } from "../../auth/interface/guards/jwt-auth.guard";
 import { CurrentUser } from "../../auth/interface/decorators/current-user.decorator";
 import type { RequestingUser } from "../../clients/application/client-permission.helper";
@@ -36,12 +42,20 @@ export class PostQueueController {
     async findByClient(
         @Param("clientId") clientId: string,
         @CurrentUser() user: RequestingUser,
-    ): Promise<PostQueueResponseDto[]> {
-        const slots = await this.findQueueSlotsUseCase.byClientId(
+        @Query() query: PaginationQueryDto,
+    ): Promise<PaginatedResponseDto<PostQueueResponseDto>> {
+        const pagination = resolvePagination(query);
+        const result = await this.findQueueSlotsUseCase.byClientId(
             clientId,
             user,
+            pagination,
         );
-        return slots.map(PostQueueResponseDto.fromEntity);
+        return PaginatedResponseDto.from(
+            result,
+            pagination.page,
+            pagination.pageSize,
+            PostQueueResponseDto.fromEntity,
+        );
     }
 
     // Generate queue slots from the client's SEO profile + active keywords — OWNER+ADMIN

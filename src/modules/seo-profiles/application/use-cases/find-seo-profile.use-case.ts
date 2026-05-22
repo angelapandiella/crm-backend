@@ -8,6 +8,7 @@ import { SeoKeywordEntity } from "../../domain/seo-keyword.entity";
 import { SeoProfileNotFoundError } from "../../domain/seo-profile.errors";
 import { assertClientAccess } from "../seo-profile-access.helper";
 import type { RequestingUser } from "../../../clients/application/client-permission.helper";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 @Injectable()
 export class FindSeoProfileUseCase {
@@ -41,8 +42,12 @@ export class FindSeoProfileUseCase {
     async keywordsByClientId(
         clientId: string,
         requestingUser: RequestingUser,
-    ): Promise<SeoKeywordEntity[]> {
+        pagination: PaginationParams,
+    ): Promise<PageResult<SeoKeywordEntity>> {
         const profile = await this.byClientId(clientId, requestingUser);
-        return this.seoProfileRepository.findKeywordsByProfileId(profile.id);
+        return this.seoProfileRepository.findKeywordsByProfileIdPaginated(
+            profile.id,
+            pagination,
+        );
     }
 }

@@ -8,8 +8,14 @@ import {
     Param,
     Patch,
     Post,
+    Query,
     UseGuards,
 } from "@nestjs/common";
+import {
+    PaginatedResponseDto,
+    PaginationQueryDto,
+    resolvePagination,
+} from "@shared/pagination";
 import { JwtAuthGuard } from "../../auth/interface/guards/jwt-auth.guard";
 import { CurrentUser } from "../../auth/interface/decorators/current-user.decorator";
 import type { RequestingUser } from "../../clients/application/client-permission.helper";
@@ -85,12 +91,20 @@ export class SeoProfilesController {
     async getKeywords(
         @Param("clientId") clientId: string,
         @CurrentUser() user: RequestingUser,
-    ): Promise<SeoKeywordResponseDto[]> {
-        const keywords = await this.findSeoProfileUseCase.keywordsByClientId(
+        @Query() query: PaginationQueryDto,
+    ): Promise<PaginatedResponseDto<SeoKeywordResponseDto>> {
+        const pagination = resolvePagination(query);
+        const result = await this.findSeoProfileUseCase.keywordsByClientId(
             clientId,
             user,
+            pagination,
         );
-        return keywords.map(SeoKeywordResponseDto.fromEntity);
+        return PaginatedResponseDto.from(
+            result,
+            pagination.page,
+            pagination.pageSize,
+            SeoKeywordResponseDto.fromEntity,
+        );
     }
 
     @Post(":clientId/keywords")

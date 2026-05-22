@@ -7,6 +7,7 @@ import type {
 } from "../domain/post-queue.repository.interface";
 import { PostQueueEntity, QueueStatus } from "../domain/post-queue.entity";
 import type { PostQueue } from "@prisma/client";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 @Injectable()
 export class PrismaPostQueueRepository implements IPostQueueRepository {
@@ -48,12 +49,24 @@ export class PrismaPostQueueRepository implements IPostQueueRepository {
         return records.map(this.toEntity.bind(this));
     }
 
-    async findByClientId(clientId: string): Promise<PostQueueEntity[]> {
-        const records = await this.prisma.postQueue.findMany({
-            where: { seoProfile: { clientId } },
-            orderBy: { scheduledDate: "asc" },
-        });
-        return records.map(this.toEntity.bind(this));
+    async findByClientId(
+        clientId: string,
+        pagination: PaginationParams,
+    ): Promise<PageResult<PostQueueEntity>> {
+        const where = { seoProfile: { clientId } };
+        const [records, total] = await this.prisma.$transaction([
+            this.prisma.postQueue.findMany({
+                where,
+                orderBy: { scheduledDate: "asc" },
+                skip: pagination.skip,
+                take: pagination.take,
+            }),
+            this.prisma.postQueue.count({ where }),
+        ]);
+        return {
+            items: records.map(this.toEntity.bind(this)),
+            total,
+        };
     }
 
     async findDueSlots(): Promise<PostQueueEntity[]> {

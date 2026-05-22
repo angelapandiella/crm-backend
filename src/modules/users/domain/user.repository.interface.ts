@@ -1,4 +1,5 @@
 import { UserEntity, UserRole } from "./user.entity";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 export const USER_REPOSITORY = Symbol("USER_REPOSITORY");
 
@@ -19,7 +20,7 @@ export interface UpdateUserData {
 export interface IUserRepository {
     findById(id: string): Promise<UserEntity | null>;
     findByEmail(email: string): Promise<UserEntity | null>;
-    findAll(): Promise<UserEntity[]>;
+    findAll(pagination: PaginationParams): Promise<PageResult<UserEntity>>;
     create(data: CreateUserData): Promise<UserEntity>;
     update(id: string, data: UpdateUserData): Promise<UserEntity>;
     updatePasswordHash(id: string, passwordHash: string): Promise<void>;

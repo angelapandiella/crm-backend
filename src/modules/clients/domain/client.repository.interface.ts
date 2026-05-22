@@ -1,5 +1,6 @@
 import { ClientEntity } from "./client.entity";
 import { UserClientEntity, ClientPermission } from "./user-client.entity";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 export const CLIENT_REPOSITORY = Symbol("CLIENT_REPOSITORY");
 
@@ -26,8 +27,11 @@ export interface UpdateClientData {
 export interface IClientRepository {
     findById(id: string): Promise<ClientEntity | null>;
     findByDomain(domain: string): Promise<ClientEntity | null>;
-    findAll(): Promise<ClientEntity[]>;
-    findAllAssigned(userId: string): Promise<ClientEntity[]>;
+    findAll(pagination: PaginationParams): Promise<PageResult<ClientEntity>>;
+    findAllAssigned(
+        userId: string,
+        pagination: PaginationParams,
+    ): Promise<PageResult<ClientEntity>>;
     create(data: CreateClientData): Promise<ClientEntity>;
     update(id: string, data: UpdateClientData): Promise<ClientEntity>;
     softDelete(id: string): Promise<void>;

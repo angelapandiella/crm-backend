@@ -261,25 +261,34 @@ describe("FindQueueSlotsUseCase", () => {
 
     beforeEach(() => jest.clearAllMocks());
 
+    const pagination = { page: 1, pageSize: 50, skip: 0, take: 50 };
+
     it("admin can list all slots for a client", async () => {
         mockClientRepo.findById.mockResolvedValue({ id: "client-1" });
-        mockPostQueueRepo.findByClientId.mockResolvedValue([slot]);
-        const result = await make().byClientId("client-1", adminUser);
-        expect(result).toEqual([slot]);
+        mockPostQueueRepo.findByClientId.mockResolvedValue({
+            items: [slot],
+            total: 1,
+        });
+        const result = await make().byClientId(
+            "client-1",
+            adminUser,
+            pagination,
+        );
+        expect(result).toEqual({ items: [slot], total: 1 });
     });
 
     it("editor without membership gets ForbiddenException", async () => {
         mockClientRepo.findById.mockResolvedValue({ id: "client-1" });
         mockClientRepo.findUserClient.mockResolvedValue(null);
         await expect(
-            make().byClientId("client-1", editorUser),
+            make().byClientId("client-1", editorUser, pagination),
         ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
     it("throws NotFoundException when client not found", async () => {
         mockClientRepo.findById.mockResolvedValue(null);
         await expect(
-            make().byClientId("missing", adminUser),
+            make().byClientId("missing", adminUser, pagination),
         ).rejects.toBeInstanceOf(NotFoundException);
     });
 

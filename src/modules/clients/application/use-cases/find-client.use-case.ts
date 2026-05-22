@@ -13,6 +13,7 @@ import {
     ClientForbiddenError,
 } from "../../domain/client.errors";
 import type { RequestingUser } from "../client-permission.helper";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 @Injectable()
 export class FindClientUseCase {
@@ -44,11 +45,17 @@ export class FindClientUseCase {
         return client;
     }
 
-    async allForUser(requestingUser: RequestingUser): Promise<ClientEntity[]> {
+    async allForUser(
+        requestingUser: RequestingUser,
+        pagination: PaginationParams,
+    ): Promise<PageResult<ClientEntity>> {
         if (requestingUser.role === "ADMIN") {
-            return this.clientRepository.findAll();
+            return this.clientRepository.findAll(pagination);
         }
-        return this.clientRepository.findAllAssigned(requestingUser.id);
+        return this.clientRepository.findAllAssigned(
+            requestingUser.id,
+            pagination,
+        );
     }
 
     async clientUsers(

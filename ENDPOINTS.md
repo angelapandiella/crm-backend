@@ -2,6 +2,10 @@
 
 Base URL: `/api`
 
+### Pagination convention
+
+All list endpoints below accept `?page=<n>&pageSize=<m>` and respond with the shape `{ items, total, page, pageSize }`. Defaults: `page=1`, `pageSize=50`. `pageSize` is capped server-side at `200`. Values outside `[1, 200]` for `pageSize` or `< 1` for `page` return `400`. Endpoints that follow this convention: `GET /users`, `GET /clients`, `GET /articles/client/:clientId`, `GET /post-queue/client/:clientId`, `GET /seo-profiles/:clientId/keywords`.
+
 ### Auth
 
 | Method | Endpoint        | Access                        | Description                                                    |
@@ -34,7 +38,7 @@ Base URL: `/api`
 | `PATCH`  | `/clients/:id`               | OWNER + ADMIN          | Update a client by ID. If `wpUrl` / `wpUser` / `wpAppPassword` change, the new credential set is re-verified against WordPress before persisting (same 400 rule as POST) |
 | `DELETE` | `/clients/:id`               | OWNER + ADMIN          | Deactivate a client by ID (soft delete)                  |
 | `PATCH`  | `/clients/:id/reactivate`    | OWNER + ADMIN          | Reactivate a client by ID                                |
-| `GET`    | `/clients/:id/users`         | Assigned users + ADMIN | List all users assigned to a client                      |
+| `GET`    | `/clients/:id/users`         | Assigned users + ADMIN | List all users assigned to a client. Each row embeds `user: { id, email, fullName, role, isActive }` |
 | `POST`   | `/clients/:id/users`         | OWNER + ADMIN          | Assign a user to a client with a permission level        |
 | `DELETE` | `/clients/:id/users/:userId` | OWNER + ADMIN          | Remove a user from a client                              |
 

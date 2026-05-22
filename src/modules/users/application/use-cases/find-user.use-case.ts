@@ -3,6 +3,7 @@ import { USER_REPOSITORY } from "../../domain/user.repository.interface";
 import type { IUserRepository } from "../../domain/user.repository.interface";
 import { UserEntity } from "../../domain/user.entity";
 import { UserNotFoundError } from "../../domain/user.errors";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 @Injectable()
 export class FindUserUseCase {
@@ -18,7 +19,7 @@ export class FindUserUseCase {
         return user;
     }
 
-    async all(): Promise<UserEntity[]> {
-        return this.userRepository.findAll();
+    async all(pagination: PaginationParams): Promise<PageResult<UserEntity>> {
+        return this.userRepository.findAll(pagination);
     }
 }

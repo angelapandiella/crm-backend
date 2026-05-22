@@ -7,6 +7,7 @@ import {
 } from "../domain/user.repository.interface";
 import { UserEntity, UserRole } from "../domain/user.entity";
 import { User } from "@prisma/client";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 @Injectable()
 export class PrismaUserRepository implements IUserRepository {
@@ -36,11 +37,21 @@ export class PrismaUserRepository implements IUserRepository {
         return record ? this.toEntity(record) : null;
     }
 
-    async findAll(): Promise<UserEntity[]> {
-        const records = await this.prisma.user.findMany({
-            orderBy: { createdAt: "desc" },
-        });
-        return records.map(this.toEntity.bind(this));
+    async findAll(
+        pagination: PaginationParams,
+    ): Promise<PageResult<UserEntity>> {
+        const [records, total] = await this.prisma.$transaction([
+            this.prisma.user.findMany({
+                orderBy: { createdAt: "desc" },
+                skip: pagination.skip,
+                take: pagination.take,
+            }),
+            this.prisma.user.count(),
+        ]);
+        return {
+            items: records.map(this.toEntity.bind(this)),
+            total,
+        };
     }
 
     async create(data: CreateUserData): Promise<UserEntity> {

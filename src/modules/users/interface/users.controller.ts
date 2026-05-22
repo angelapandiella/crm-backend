@@ -8,8 +8,14 @@ import {
     Param,
     Patch,
     Post,
+    Query,
     UseGuards,
 } from "@nestjs/common";
+import {
+    PaginatedResponseDto,
+    PaginationQueryDto,
+    resolvePagination,
+} from "@shared/pagination";
 import { JwtAuthGuard } from "@modules/auth/interface/guards/jwt-auth.guard";
 import { RolesGuard } from "@modules/auth/interface/guards/roles.guard";
 import { Roles } from "@modules/auth/interface/decorators/roles.decorator";
@@ -49,9 +55,17 @@ export class UsersController {
 
     @Get()
     @Roles(UserRole.ADMIN)
-    async findAll(): Promise<UserResponseDto[]> {
-        const users = await this.findUser.all();
-        return users.map(UserResponseDto.fromEntity);
+    async findAll(
+        @Query() query: PaginationQueryDto,
+    ): Promise<PaginatedResponseDto<UserResponseDto>> {
+        const pagination = resolvePagination(query);
+        const result = await this.findUser.all(pagination);
+        return PaginatedResponseDto.from(
+            result,
+            pagination.page,
+            pagination.pageSize,
+            UserResponseDto.fromEntity,
+        );
     }
 
     // Cualquier usuario autenticado puede ver su propio perfil.

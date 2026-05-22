@@ -15,6 +15,7 @@ import {
     ClientForbiddenError,
 } from "../../../clients/domain/client.errors";
 import type { RequestingUser } from "../../../clients/application/client-permission.helper";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 @Injectable()
 export class FindArticleUseCase {
@@ -28,7 +29,8 @@ export class FindArticleUseCase {
     async byClientId(
         clientId: string,
         requestingUser: RequestingUser,
-    ): Promise<ArticleEntity[]> {
+        pagination: PaginationParams,
+    ): Promise<PageResult<ArticleEntity>> {
         const client = await this.clientRepository.findById(clientId);
         if (!client)
             throw new NotFoundException(
@@ -46,7 +48,7 @@ export class FindArticleUseCase {
                 );
         }
 
-        return this.articleRepository.findByClientId(clientId);
+        return this.articleRepository.findByClientId(clientId, pagination);
     }
 
     async byId(

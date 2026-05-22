@@ -6,8 +6,14 @@ import {
     HttpStatus,
     Param,
     Patch,
+    Query,
     UseGuards,
 } from "@nestjs/common";
+import {
+    PaginatedResponseDto,
+    PaginationQueryDto,
+    resolvePagination,
+} from "@shared/pagination";
 import { JwtAuthGuard } from "../../auth/interface/guards/jwt-auth.guard";
 import { CurrentUser } from "../../auth/interface/decorators/current-user.decorator";
 import type { RequestingUser } from "../../clients/application/client-permission.helper";
@@ -32,12 +38,20 @@ export class ArticlesController {
     async findByClient(
         @Param("clientId") clientId: string,
         @CurrentUser() user: RequestingUser,
-    ): Promise<ArticleResponseDto[]> {
-        const articles = await this.findArticleUseCase.byClientId(
+        @Query() query: PaginationQueryDto,
+    ): Promise<PaginatedResponseDto<ArticleResponseDto>> {
+        const pagination = resolvePagination(query);
+        const result = await this.findArticleUseCase.byClientId(
             clientId,
             user,
+            pagination,
         );
-        return articles.map(ArticleResponseDto.fromEntity);
+        return PaginatedResponseDto.from(
+            result,
+            pagination.page,
+            pagination.pageSize,
+            ArticleResponseDto.fromEntity,
+        );
     }
 
     @Get(":id")

@@ -1,4 +1,5 @@
 import { ArticleEntity, ArticleStatus } from "./article.entity";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 export const ARTICLE_REPOSITORY = Symbol("ARTICLE_REPOSITORY");
 
@@ -21,7 +22,10 @@ export interface UpdateArticleData {
 
 export interface IArticleRepository {
     findById(id: string): Promise<ArticleEntity | null>;
-    findByClientId(clientId: string): Promise<ArticleEntity[]>;
+    findByClientId(
+        clientId: string,
+        pagination: PaginationParams,
+    ): Promise<PageResult<ArticleEntity>>;
     create(data: CreateArticleData): Promise<ArticleEntity>;
     update(id: string, data: UpdateArticleData): Promise<ArticleEntity>;
 }

@@ -17,6 +17,7 @@ const mockSeoRepo = {
     create: jest.fn(),
     update: jest.fn(),
     findKeywordsByProfileId: jest.fn(),
+    findKeywordsByProfileIdPaginated: jest.fn(),
     findKeywordByText: jest.fn(),
     findKeywordById: jest.fn(),
     createKeyword: jest.fn(),
@@ -188,12 +189,20 @@ describe("FindSeoProfileUseCase", () => {
         ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it("returns keywords for a profile", async () => {
+    it("returns paginated keywords for a profile", async () => {
+        const pagination = { page: 1, pageSize: 50, skip: 0, take: 50 };
         mockClientRepo.findById.mockResolvedValue(baseClient);
         mockSeoRepo.findByClientId.mockResolvedValue(baseProfile);
-        mockSeoRepo.findKeywordsByProfileId.mockResolvedValue([baseKeyword]);
-        const result = await make().keywordsByClientId("client-1", adminUser);
-        expect(result).toEqual([baseKeyword]);
+        mockSeoRepo.findKeywordsByProfileIdPaginated.mockResolvedValue({
+            items: [baseKeyword],
+            total: 1,
+        });
+        const result = await make().keywordsByClientId(
+            "client-1",
+            adminUser,
+            pagination,
+        );
+        expect(result).toEqual({ items: [baseKeyword], total: 1 });
     });
 });
 

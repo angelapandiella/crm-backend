@@ -14,6 +14,7 @@ import {
     KeywordPriority,
 } from "../domain/seo-keyword.entity";
 import type { SeoProfile, SeoKeyword } from "@prisma/client";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 @Injectable()
 export class PrismaSeoProfileRepository implements ISeoProfileRepository {
@@ -88,6 +89,26 @@ export class PrismaSeoProfileRepository implements ISeoProfileRepository {
             orderBy: { createdAt: "asc" },
         });
         return records.map(this.toKeywordEntity.bind(this));
+    }
+
+    async findKeywordsByProfileIdPaginated(
+        profileId: string,
+        pagination: PaginationParams,
+    ): Promise<PageResult<SeoKeywordEntity>> {
+        const where = { profileId };
+        const [records, total] = await this.prisma.$transaction([
+            this.prisma.seoKeyword.findMany({
+                where,
+                orderBy: { createdAt: "asc" },
+                skip: pagination.skip,
+                take: pagination.take,
+            }),
+            this.prisma.seoKeyword.count({ where }),
+        ]);
+        return {
+            items: records.map(this.toKeywordEntity.bind(this)),
+            total,
+        };
     }
 
     async findKeywordByText(

@@ -11,6 +11,7 @@ import {
     ClientPermission,
 } from "../domain/user-client.entity";
 import type { Client, User, UserClient } from "@prisma/client";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 type UserClientWithUser = UserClient & { user?: User };
 
@@ -64,22 +65,44 @@ export class PrismaClientRepository implements IClientRepository {
         return record ? this.toClientEntity(record) : null;
     }
 
-    async findAll(): Promise<ClientEntity[]> {
-        const records = await this.prisma.client.findMany({
-            orderBy: { createdAt: "desc" },
-        });
-        return records.map(this.toClientEntity.bind(this));
+    async findAll(
+        pagination: PaginationParams,
+    ): Promise<PageResult<ClientEntity>> {
+        const [records, total] = await this.prisma.$transaction([
+            this.prisma.client.findMany({
+                orderBy: { createdAt: "desc" },
+                skip: pagination.skip,
+                take: pagination.take,
+            }),
+            this.prisma.client.count(),
+        ]);
+        return {
+            items: records.map(this.toClientEntity.bind(this)),
+            total,
+        };
     }
 
-    async findAllAssigned(userId: string): Promise<ClientEntity[]> {
-        const records = await this.prisma.client.findMany({
-            where: {
-                isActive: true,
-                userAccess: { some: { userId } },
-            },
-            orderBy: { createdAt: "desc" },
-        });
-        return records.map(this.toClientEntity.bind(this));
+    async findAllAssigned(
+        userId: string,
+        pagination: PaginationParams,
+    ): Promise<PageResult<ClientEntity>> {
+        const where = {
+            isActive: true,
+            userAccess: { some: { userId } },
+        };
+        const [records, total] = await this.prisma.$transaction([
+            this.prisma.client.findMany({
+                where,
+                orderBy: { createdAt: "desc" },
+                skip: pagination.skip,
+                take: pagination.take,
+            }),
+            this.prisma.client.count({ where }),
+        ]);
+        return {
+            items: records.map(this.toClientEntity.bind(this)),
+            total,
+        };
     }
 
     async create(data: CreateClientData): Promise<ClientEntity> {

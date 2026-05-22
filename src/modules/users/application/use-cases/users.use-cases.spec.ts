@@ -131,14 +131,19 @@ describe("FindUserUseCase", () => {
         );
     });
 
-    it("returns all users", async () => {
-        mockRepo.findAll.mockResolvedValue([baseUser]);
-        expect(await make().all()).toEqual([baseUser]);
+    const pagination = { page: 1, pageSize: 50, skip: 0, take: 50 };
+
+    it("returns paginated users", async () => {
+        mockRepo.findAll.mockResolvedValue({ items: [baseUser], total: 1 });
+        expect(await make().all(pagination)).toEqual({
+            items: [baseUser],
+            total: 1,
+        });
     });
 
-    it("returns empty array when no users exist", async () => {
-        mockRepo.findAll.mockResolvedValue([]);
-        expect(await make().all()).toEqual([]);
+    it("returns empty page when no users exist", async () => {
+        mockRepo.findAll.mockResolvedValue({ items: [], total: 0 });
+        expect(await make().all(pagination)).toEqual({ items: [], total: 0 });
     });
 });
 

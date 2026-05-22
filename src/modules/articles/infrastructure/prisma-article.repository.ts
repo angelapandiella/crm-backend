@@ -8,6 +8,7 @@ import type {
 } from "../domain/article.repository.interface";
 import { ArticleEntity, ArticleStatus } from "../domain/article.entity";
 import type { Article } from "@prisma/client";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 @Injectable()
 export class PrismaArticleRepository implements IArticleRepository {
@@ -35,12 +36,24 @@ export class PrismaArticleRepository implements IArticleRepository {
         return r ? this.toEntity(r) : null;
     }
 
-    async findByClientId(clientId: string): Promise<ArticleEntity[]> {
-        const records = await this.prisma.article.findMany({
-            where: { clientId },
-            orderBy: { createdAt: "desc" },
-        });
-        return records.map(this.toEntity.bind(this));
+    async findByClientId(
+        clientId: string,
+        pagination: PaginationParams,
+    ): Promise<PageResult<ArticleEntity>> {
+        const where = { clientId };
+        const [records, total] = await this.prisma.$transaction([
+            this.prisma.article.findMany({
+                where,
+                orderBy: { createdAt: "desc" },
+                skip: pagination.skip,
+                take: pagination.take,
+            }),
+            this.prisma.article.count({ where }),
+        ]);
+        return {
+            items: records.map(this.toEntity.bind(this)),
+            total,
+        };
     }
 
     async create(data: CreateArticleData): Promise<ArticleEntity> {

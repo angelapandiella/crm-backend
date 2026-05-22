@@ -15,6 +15,7 @@ import {
     ClientForbiddenError,
 } from "../../../clients/domain/client.errors";
 import type { RequestingUser } from "../../../clients/application/client-permission.helper";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 @Injectable()
 export class FindQueueSlotsUseCase {
@@ -28,7 +29,8 @@ export class FindQueueSlotsUseCase {
     async byClientId(
         clientId: string,
         requestingUser: RequestingUser,
-    ): Promise<PostQueueEntity[]> {
+        pagination: PaginationParams,
+    ): Promise<PageResult<PostQueueEntity>> {
         const client = await this.clientRepository.findById(clientId);
         if (!client)
             throw new NotFoundException(
@@ -46,7 +48,7 @@ export class FindQueueSlotsUseCase {
                 );
         }
 
-        return this.postQueueRepository.findByClientId(clientId);
+        return this.postQueueRepository.findByClientId(clientId, pagination);
     }
 
     async byId(

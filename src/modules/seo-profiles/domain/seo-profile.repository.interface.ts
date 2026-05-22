@@ -1,5 +1,6 @@
 import { SeoProfileEntity } from "./seo-profile.entity";
 import { SeoKeywordEntity, KeywordPriority } from "./seo-keyword.entity";
+import type { PageResult, PaginationParams } from "@shared/pagination";
 
 export const SEO_PROFILE_REPOSITORY = Symbol("SEO_PROFILE_REPOSITORY");
 
@@ -44,6 +45,10 @@ export interface ISeoProfileRepository {
     ): Promise<SeoProfileEntity>;
     findKeywordById(id: string): Promise<SeoKeywordEntity | null>;
     findKeywordsByProfileId(profileId: string): Promise<SeoKeywordEntity[]>;
+    findKeywordsByProfileIdPaginated(
+        profileId: string,
+        pagination: PaginationParams,
+    ): Promise<PageResult<SeoKeywordEntity>>;
     findKeywordByText(
         profileId: string,
         keyword: string,

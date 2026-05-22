@@ -246,15 +246,29 @@ describe("FindClientUseCase", () => {
         );
     });
 
+    const pagination = { page: 1, pageSize: 50, skip: 0, take: 50 };
+
     it("allForUser: admin gets all clients", async () => {
-        mockClientRepo.findAll.mockResolvedValue([baseClient]);
-        expect(await make().allForUser(adminUser)).toEqual([baseClient]);
+        mockClientRepo.findAll.mockResolvedValue({
+            items: [baseClient],
+            total: 1,
+        });
+        expect(await make().allForUser(adminUser, pagination)).toEqual({
+            items: [baseClient],
+            total: 1,
+        });
     });
 
     it("allForUser: editor gets only assigned clients", async () => {
-        mockClientRepo.findAllAssigned.mockResolvedValue([baseClient]);
-        await make().allForUser(editorUser);
-        expect(mockClientRepo.findAllAssigned).toHaveBeenCalledWith("editor-1");
+        mockClientRepo.findAllAssigned.mockResolvedValue({
+            items: [baseClient],
+            total: 1,
+        });
+        await make().allForUser(editorUser, pagination);
+        expect(mockClientRepo.findAllAssigned).toHaveBeenCalledWith(
+            "editor-1",
+            pagination,
+        );
     });
 
     it("clientUsers: returns user list for accessible client", async () => {
