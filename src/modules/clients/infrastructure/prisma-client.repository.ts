@@ -10,7 +10,9 @@ import {
     UserClientEntity,
     ClientPermission,
 } from "../domain/user-client.entity";
-import type { Client, UserClient } from "@prisma/client";
+import type { Client, User, UserClient } from "@prisma/client";
+
+type UserClientWithUser = UserClient & { user?: User };
 
 @Injectable()
 export class PrismaClientRepository implements IClientRepository {
@@ -32,12 +34,21 @@ export class PrismaClientRepository implements IClientRepository {
         return e;
     }
 
-    private toUserClientEntity(record: UserClient): UserClientEntity {
+    private toUserClientEntity(record: UserClientWithUser): UserClientEntity {
         const e = new UserClientEntity();
         e.userId = record.userId;
         e.clientId = record.clientId;
         e.permission = record.permission as ClientPermission;
         e.assignedAt = record.assignedAt;
+        if (record.user) {
+            e.user = {
+                id: record.user.id,
+                email: record.user.email,
+                fullName: record.user.fullName,
+                role: record.user.role,
+                isActive: record.user.isActive,
+            };
+        }
         return e;
     }
 
@@ -126,6 +137,7 @@ export class PrismaClientRepository implements IClientRepository {
         const records = await this.prisma.userClient.findMany({
             where: { clientId },
             orderBy: { assignedAt: "asc" },
+            include: { user: true },
         });
         return records.map(this.toUserClientEntity.bind(this));
     }

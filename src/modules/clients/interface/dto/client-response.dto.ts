@@ -4,11 +4,20 @@ import {
     ClientPermission,
 } from "../../domain/user-client.entity";
 
+export class UserClientUserDto {
+    id: string;
+    email: string;
+    fullName: string;
+    role: string;
+    isActive: boolean;
+}
+
 export class UserClientResponseDto {
     userId: string;
     clientId: string;
     permission: ClientPermission;
     assignedAt: Date;
+    user: UserClientUserDto | null;
 
     static fromEntity(e: UserClientEntity): UserClientResponseDto {
         const dto = new UserClientResponseDto();
@@ -16,6 +25,7 @@ export class UserClientResponseDto {
         dto.clientId = e.clientId;
         dto.permission = e.permission;
         dto.assignedAt = e.assignedAt;
+        dto.user = e.user ?? null;
         return dto;
     }
 }
