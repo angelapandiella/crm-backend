@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { forwardRef, Module } from "@nestjs/common";
 import { CLIENT_REPOSITORY } from "../domain/client.repository.interface";
 import { PrismaClientRepository } from "./prisma-client.repository";
 import { UsersModule } from "../../users/infrastructure/users.module";
@@ -13,7 +13,7 @@ import { RemoveUserUseCase } from "../application/use-cases/remove-user.use-case
 import { ClientsController } from "../interface/clients.controller";
 
 @Module({
-    imports: [UsersModule, WordpressModule],
+    imports: [forwardRef(() => UsersModule), WordpressModule],
     controllers: [ClientsController],
     providers: [
         { provide: CLIENT_REPOSITORY, useClass: PrismaClientRepository },

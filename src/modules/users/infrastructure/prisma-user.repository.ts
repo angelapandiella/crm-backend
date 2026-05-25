@@ -54,6 +54,25 @@ export class PrismaUserRepository implements IUserRepository {
         };
     }
 
+    async findAllActive(
+        pagination: PaginationParams,
+    ): Promise<PageResult<UserEntity>> {
+        const where = { isActive: true };
+        const [records, total] = await this.prisma.$transaction([
+            this.prisma.user.findMany({
+                where,
+                orderBy: { fullName: "asc" },
+                skip: pagination.skip,
+                take: pagination.take,
+            }),
+            this.prisma.user.count({ where }),
+        ]);
+        return {
+            items: records.map(this.toEntity.bind(this)),
+            total,
+        };
+    }
+
     async create(data: CreateUserData): Promise<UserEntity> {
         const record = await this.prisma.user.create({
             data: {

@@ -4,7 +4,7 @@ Base URL: `/api`
 
 ### Pagination convention
 
-All list endpoints below accept `?page=<n>&pageSize=<m>` and respond with the shape `{ items, total, page, pageSize }`. Defaults: `page=1`, `pageSize=50`. `pageSize` is capped server-side at `200`. Values outside `[1, 200]` for `pageSize` or `< 1` for `page` return `400`. Endpoints that follow this convention: `GET /users`, `GET /clients`, `GET /articles/client/:clientId`, `GET /post-queue/client/:clientId`, `GET /seo-profiles/:clientId/keywords`.
+All list endpoints below accept `?page=<n>&pageSize=<m>` and respond with the shape `{ items, total, page, pageSize }`. Defaults: `page=1`, `pageSize=50`. `pageSize` is capped server-side at `200`. Values outside `[1, 200]` for `pageSize` or `< 1` for `page` return `400`. Endpoints that follow this convention: `GET /users`, `GET /users/searchable`, `GET /clients`, `GET /articles/client/:clientId`, `GET /post-queue/client/:clientId`, `GET /seo-profiles/:clientId/keywords`.
 
 ### Auth
 
@@ -20,6 +20,7 @@ All list endpoints below accept `?page=<n>&pageSize=<m>` and respond with the sh
 | -------- | ----------------------- | ------------- | -------------------------------------------- |
 | `POST`   | `/users`                | ADMIN         | Create a new user                            |
 | `GET`    | `/users`                | ADMIN         | List all users                               |
+| `GET`    | `/users/searchable`     | ADMIN + OWNER of any client | List active users, projected to `{ id, fullName, email }`, ordered by `fullName`. EDITORs with zero OWNER memberships → `403`. Same `?page&pageSize` convention |
 | `GET`    | `/users/me`             | Authenticated | Get the current authenticated user's profile |
 | `PATCH`  | `/users/me`             | Authenticated | Update own profile (`email?`, `fullName?`). Role cannot be changed here |
 | `PATCH`  | `/users/me/password`    | Authenticated | Change own password (`currentPassword`, `newPassword`). Invalidates refresh token; returns `204` |

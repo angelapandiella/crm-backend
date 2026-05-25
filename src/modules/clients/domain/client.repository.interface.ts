@@ -45,6 +45,7 @@ export interface IClientRepository {
     ): Promise<UserClientEntity[]>;
     findClientUsers(clientId: string): Promise<UserClientEntity[]>;
     countOwners(clientId: string): Promise<number>;
+    userHasAnyOwnerMembership(userId: string): Promise<boolean>;
     assignUser(
         userId: string,
         clientId: string,

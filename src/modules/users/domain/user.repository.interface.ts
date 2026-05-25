@@ -21,6 +21,9 @@ export interface IUserRepository {
     findById(id: string): Promise<UserEntity | null>;
     findByEmail(email: string): Promise<UserEntity | null>;
     findAll(pagination: PaginationParams): Promise<PageResult<UserEntity>>;
+    findAllActive(
+        pagination: PaginationParams,
+    ): Promise<PageResult<UserEntity>>;
     create(data: CreateUserData): Promise<UserEntity>;
     update(id: string, data: UpdateUserData): Promise<UserEntity>;
     updatePasswordHash(id: string, passwordHash: string): Promise<void>;

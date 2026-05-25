@@ -23,6 +23,7 @@ import { CurrentUser } from "@modules/auth/interface/decorators/current-user.dec
 import { UserRole } from "../domain/user.entity";
 import { CreateUserUseCase } from "../application/use-cases/create-user.use-case";
 import { FindUserUseCase } from "../application/use-cases/find-user.use-case";
+import { FindSearchableUsersUseCase } from "../application/use-cases/find-searchable-users.use-case";
 import { UpdateUserUseCase } from "../application/use-cases/update-user.use-case";
 import { DeactivateUserUseCase } from "../application/use-cases/deactivate-user.use-case";
 import { ReactivateUserUseCase } from "../application/use-cases/reactivate-user.use-case";
@@ -32,6 +33,7 @@ import { UpdateUserDto } from "./dto/update-user.dto";
 import { UpdateMeDto } from "./dto/update-me.dto";
 import { ChangePasswordDto } from "./dto/change-password.dto";
 import { UserResponseDto } from "./dto/user-response.dto";
+import { UserSearchableDto } from "./dto/user-searchable.dto";
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller("users")
@@ -39,6 +41,7 @@ export class UsersController {
     constructor(
         private readonly createUser: CreateUserUseCase,
         private readonly findUser: FindUserUseCase,
+        private readonly findSearchableUsers: FindSearchableUsersUseCase,
         private readonly updateUser: UpdateUserUseCase,
         private readonly deactivateUser: DeactivateUserUseCase,
         private readonly reactivateUser: ReactivateUserUseCase,
@@ -92,6 +95,26 @@ export class UsersController {
         @Body() dto: ChangePasswordDto,
     ): Promise<void> {
         await this.changePassword.execute(id, dto);
+    }
+
+    // Lista mínima de usuarios activos para selectores de asignación.
+    // Accesible para ADMIN o usuarios con al menos una membresía OWNER.
+    @Get("searchable")
+    async findSearchable(
+        @CurrentUser() requester: { id: string; role: UserRole },
+        @Query() query: PaginationQueryDto,
+    ): Promise<PaginatedResponseDto<UserSearchableDto>> {
+        const pagination = resolvePagination(query);
+        const result = await this.findSearchableUsers.execute(
+            requester,
+            pagination,
+        );
+        return PaginatedResponseDto.from(
+            result,
+            pagination.page,
+            pagination.pageSize,
+            UserSearchableDto.fromEntity,
+        );
     }
 
     @Get(":id")

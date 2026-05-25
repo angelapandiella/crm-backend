@@ -31,6 +31,7 @@ const mockClientRepo = {
     assignUser: jest.fn(),
     removeUser: jest.fn(),
     countOwners: jest.fn(),
+    userHasAnyOwnerMembership: jest.fn(),
 };
 
 const mockUserRepo = {

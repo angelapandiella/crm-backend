@@ -171,6 +171,14 @@ export class PrismaClientRepository implements IClientRepository {
         });
     }
 
+    async userHasAnyOwnerMembership(userId: string): Promise<boolean> {
+        const record = await this.prisma.userClient.findFirst({
+            where: { userId, permission: "OWNER" },
+            select: { userId: true },
+        });
+        return record !== null;
+    }
+
     async assignUser(
         userId: string,
         clientId: string,

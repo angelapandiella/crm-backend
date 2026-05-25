@@ -1,7 +1,8 @@
-import { ConflictException, NotFoundException } from "@nestjs/common";
+import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { CreateUserUseCase } from "./create-user.use-case";
 import { FindUserUseCase } from "./find-user.use-case";
+import { FindSearchableUsersUseCase } from "./find-searchable-users.use-case";
 import { UpdateUserUseCase } from "./update-user.use-case";
 import { DeactivateUserUseCase } from "./deactivate-user.use-case";
 import { ReactivateUserUseCase } from "./reactivate-user.use-case";
@@ -13,8 +14,13 @@ const mockRepo = {
     findByEmail: jest.fn(),
     findById: jest.fn(),
     findAll: jest.fn(),
+    findAllActive: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
+};
+
+const mockClientRepo = {
+    userHasAnyOwnerMembership: jest.fn(),
 };
 
 const baseUser = {
@@ -144,6 +150,62 @@ describe("FindUserUseCase", () => {
     it("returns empty page when no users exist", async () => {
         mockRepo.findAll.mockResolvedValue({ items: [], total: 0 });
         expect(await make().all(pagination)).toEqual({ items: [], total: 0 });
+    });
+});
+
+// ── FindSearchableUsersUseCase ────────────────────────────────────────────────
+
+describe("FindSearchableUsersUseCase", () => {
+    function make() {
+        return new FindSearchableUsersUseCase(
+            mockRepo as any,
+            mockClientRepo as any,
+        );
+    }
+
+    const pagination = { page: 1, pageSize: 50, skip: 0, take: 50 };
+
+    it("returns active users for ADMIN without checking memberships", async () => {
+        mockRepo.findAllActive.mockResolvedValue({
+            items: [baseUser],
+            total: 1,
+        });
+        const result = await make().execute(
+            { id: "admin-1", role: UserRole.ADMIN },
+            pagination,
+        );
+        expect(result).toEqual({ items: [baseUser], total: 1 });
+        expect(
+            mockClientRepo.userHasAnyOwnerMembership,
+        ).not.toHaveBeenCalled();
+        expect(mockRepo.findAllActive).toHaveBeenCalledWith(pagination);
+    });
+
+    it("returns active users for an EDITOR with at least one OWNER membership", async () => {
+        mockClientRepo.userHasAnyOwnerMembership.mockResolvedValue(true);
+        mockRepo.findAllActive.mockResolvedValue({
+            items: [baseUser],
+            total: 1,
+        });
+        const result = await make().execute(
+            { id: "editor-1", role: UserRole.EDITOR },
+            pagination,
+        );
+        expect(result).toEqual({ items: [baseUser], total: 1 });
+        expect(
+            mockClientRepo.userHasAnyOwnerMembership,
+        ).toHaveBeenCalledWith("editor-1");
+    });
+
+    it("throws ForbiddenException for an EDITOR with no OWNER memberships", async () => {
+        mockClientRepo.userHasAnyOwnerMembership.mockResolvedValue(false);
+        await expect(
+            make().execute(
+                { id: "editor-1", role: UserRole.EDITOR },
+                pagination,
+            ),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(mockRepo.findAllActive).not.toHaveBeenCalled();
     });
 });
 
