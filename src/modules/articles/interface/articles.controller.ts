@@ -11,7 +11,6 @@ import {
 } from "@nestjs/common";
 import {
     PaginatedResponseDto,
-    PaginationQueryDto,
     resolvePagination,
 } from "@shared/pagination";
 import { JwtAuthGuard } from "../../auth/interface/guards/jwt-auth.guard";
@@ -22,6 +21,7 @@ import { ApproveArticleUseCase } from "../application/use-cases/approve-article.
 import { RejectArticleUseCase } from "../application/use-cases/reject-article.use-case";
 import { UpdateArticleUseCase } from "../application/use-cases/update-article.use-case";
 import { ArticleResponseDto } from "./dto/article-response.dto";
+import { ArticlesQueryDto } from "./dto/articles-query.dto";
 import { UpdateArticleDto } from "./dto/update-article.dto";
 
 @UseGuards(JwtAuthGuard)
@@ -38,13 +38,14 @@ export class ArticlesController {
     async findByClient(
         @Param("clientId") clientId: string,
         @CurrentUser() user: RequestingUser,
-        @Query() query: PaginationQueryDto,
+        @Query() query: ArticlesQueryDto,
     ): Promise<PaginatedResponseDto<ArticleResponseDto>> {
         const pagination = resolvePagination(query);
         const result = await this.findArticleUseCase.byClientId(
             clientId,
             user,
             pagination,
+            { statuses: query.status },
         );
         return PaginatedResponseDto.from(
             result,

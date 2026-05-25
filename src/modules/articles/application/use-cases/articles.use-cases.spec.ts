@@ -4,6 +4,7 @@ import {
     NotFoundException,
 } from "@nestjs/common";
 import { ApproveArticleUseCase } from "./approve-article.use-case";
+import { FindArticleUseCase } from "./find-article.use-case";
 import { RejectArticleUseCase } from "./reject-article.use-case";
 import { PromptBuilderService } from "./../services/prompt-builder.service";
 import { ArticleStatus } from "../../domain/article.entity";
@@ -13,6 +14,7 @@ import { ClientPermission } from "../../../clients/domain/user-client.entity";
 
 const mockArticleRepo = {
     findById: jest.fn(),
+    findByClientId: jest.fn(),
     update: jest.fn(),
 };
 
@@ -333,6 +335,73 @@ describe("RejectArticleUseCase", () => {
         await expect(
             make().execute("article-1", adminUser),
         ).rejects.toBeInstanceOf(NotFoundException);
+    });
+});
+
+// ─── FindArticleUseCase ───────────────────────────────────────────────────────
+
+describe("FindArticleUseCase.byClientId", () => {
+    function make() {
+        return new FindArticleUseCase(
+            mockArticleRepo as any,
+            mockClientRepo as any,
+        );
+    }
+
+    const pagination = { page: 1, pageSize: 50, skip: 0, take: 50 };
+    const emptyPage = { items: [], total: 0 };
+
+    it("forwards statuses to the repository when provided", async () => {
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockArticleRepo.findByClientId.mockResolvedValue(emptyPage);
+        await make().byClientId("client-1", adminUser, pagination, {
+            statuses: [ArticleStatus.REVIEW_PENDING, ArticleStatus.APPROVED],
+        });
+        expect(mockArticleRepo.findByClientId).toHaveBeenCalledWith(
+            "client-1",
+            pagination,
+            {
+                statuses: [
+                    ArticleStatus.REVIEW_PENDING,
+                    ArticleStatus.APPROVED,
+                ],
+            },
+        );
+    });
+
+    it("forwards undefined filters when not provided", async () => {
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockArticleRepo.findByClientId.mockResolvedValue(emptyPage);
+        await make().byClientId("client-1", adminUser, pagination);
+        expect(mockArticleRepo.findByClientId).toHaveBeenCalledWith(
+            "client-1",
+            pagination,
+            undefined,
+        );
+    });
+
+    it("throws NotFoundException when client does not exist", async () => {
+        mockClientRepo.findById.mockResolvedValue(null);
+        await expect(
+            make().byClientId("missing", adminUser, pagination),
+        ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it("throws ForbiddenException for editor without membership", async () => {
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockClientRepo.findUserClient.mockResolvedValue(null);
+        await expect(
+            make().byClientId("client-1", editorUser, pagination),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it("allows editor with any membership (read-only) to list", async () => {
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockClientRepo.findUserClient.mockResolvedValue(editorMembership);
+        mockArticleRepo.findByClientId.mockResolvedValue(emptyPage);
+        await expect(
+            make().byClientId("client-1", editorUser, pagination),
+        ).resolves.toEqual(emptyPage);
     });
 });
 

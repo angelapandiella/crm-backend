@@ -68,7 +68,7 @@ All list endpoints below accept `?page=<n>&pageSize=<m>` and respond with the sh
 | `GET`    | `/post-queue/:id`                       | Assigned + ADMIN | Get a specific slot                                                                                        |
 | `PATCH`  | `/post-queue/:id/retry`                 | OWNER + ADMIN    | Reset a FAILED slot to PENDING                                                                             |
 | `POST`   | `/post-queue/:id/process`               | OWNER + ADMIN    | Manually trigger processing of a slot (fire-and-forget)                                                    |
-| `GET`    | `/articles/client/:clientId`            | Assigned + ADMIN | List all articles for a client                                                                             |
+| `GET`    | `/articles/client/:clientId`            | Assigned + ADMIN | List articles for a client. Accepts `?status=` filter (single value, comma-separated list, or repeated param) — e.g. `?status=REVIEW_PENDING` or `?status=APPROVED,POSTED`. Values must match the `ArticleStatus` enum; unknown values → `400` |
 | `GET`    | `/articles/:id`                         | Assigned + ADMIN | Get a specific article                                                                                     |
 | `PATCH`  | `/articles/:id`                         | OWNER + ADMIN    | Edit `title` / `content` / `metaDescription` while status is `REVIEW_PENDING`. Syncs WP draft if `wpPostId` is set; WP failure → 502, no local changes persisted |
 | `PATCH`  | `/articles/:id/approve`                 | OWNER + ADMIN    | Approve article: publishes the existing WP draft if `wpPostId` is set, otherwise creates it as `publish`   |

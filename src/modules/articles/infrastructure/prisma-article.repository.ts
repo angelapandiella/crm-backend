@@ -4,6 +4,7 @@ import { ARTICLE_REPOSITORY } from "../domain/article.repository.interface";
 import type {
     IArticleRepository,
     CreateArticleData,
+    FindByClientFilters,
     UpdateArticleData,
 } from "../domain/article.repository.interface";
 import { ArticleEntity, ArticleStatus } from "../domain/article.entity";
@@ -39,8 +40,12 @@ export class PrismaArticleRepository implements IArticleRepository {
     async findByClientId(
         clientId: string,
         pagination: PaginationParams,
+        filters?: FindByClientFilters,
     ): Promise<PageResult<ArticleEntity>> {
-        const where = { clientId };
+        const where =
+            filters?.statuses && filters.statuses.length > 0
+                ? { clientId, status: { in: filters.statuses } }
+                : { clientId };
         const [records, total] = await this.prisma.$transaction([
             this.prisma.article.findMany({
                 where,

@@ -5,7 +5,10 @@ import {
     ForbiddenException,
 } from "@nestjs/common";
 import { ARTICLE_REPOSITORY } from "../../domain/article.repository.interface";
-import type { IArticleRepository } from "../../domain/article.repository.interface";
+import type {
+    FindByClientFilters,
+    IArticleRepository,
+} from "../../domain/article.repository.interface";
 import { CLIENT_REPOSITORY } from "../../../clients/domain/client.repository.interface";
 import type { IClientRepository } from "../../../clients/domain/client.repository.interface";
 import { ArticleEntity } from "../../domain/article.entity";
@@ -30,6 +33,7 @@ export class FindArticleUseCase {
         clientId: string,
         requestingUser: RequestingUser,
         pagination: PaginationParams,
+        filters?: FindByClientFilters,
     ): Promise<PageResult<ArticleEntity>> {
         const client = await this.clientRepository.findById(clientId);
         if (!client)
@@ -48,7 +52,11 @@ export class FindArticleUseCase {
                 );
         }
 
-        return this.articleRepository.findByClientId(clientId, pagination);
+        return this.articleRepository.findByClientId(
+            clientId,
+            pagination,
+            filters,
+        );
     }
 
     async byId(
