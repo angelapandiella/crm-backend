@@ -6,6 +6,7 @@ const mockPostQueueRepo = {
     findDueSlots: jest.fn(),
     findClientIdById: jest.fn().mockResolvedValue("client-1"),
     updateStatus: jest.fn(),
+    requeueForRetry: jest.fn(),
     linkArticle: jest.fn(),
     incrementAttempt: jest.fn(),
 };
@@ -174,7 +175,7 @@ describe("GenerationOrchestratorService", () => {
             );
         });
 
-        it("increments attempt and stays PENDING on first failure", async () => {
+        it("increments attempt and re-queues with scheduledDate=now on first failure", async () => {
             mockGemini.generateArticle.mockRejectedValue(
                 new Error("LLM error"),
             );
@@ -188,9 +189,10 @@ describe("GenerationOrchestratorService", () => {
             expect(mockPostQueueRepo.incrementAttempt).toHaveBeenCalledWith(
                 "slot-1",
             );
-            expect(mockPostQueueRepo.updateStatus).toHaveBeenCalledWith(
+            // requeueForRetry resets scheduledDate to now() so the cron can pick
+            // the slot up on the next tick regardless of its original schedule.
+            expect(mockPostQueueRepo.requeueForRetry).toHaveBeenCalledWith(
                 "slot-1",
-                QueueStatus.PENDING,
                 expect.any(String),
             );
         });

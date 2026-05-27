@@ -27,6 +27,14 @@ export interface IPostQueueRepository {
         status: QueueStatus,
         errorLog?: string,
     ): Promise<void>;
+    // Re-queue a slot after a transient failure: status → PENDING,
+    // scheduledDate → now() so the cron picks it up on the next tick
+    // regardless of the original (possibly future) schedule. attemptCount is
+    // preserved so the 3-attempt budget keeps ticking down.
+    requeueForRetry(id: string, errorLog: string): Promise<void>;
+    // Manual retry of a FAILED slot: fresh start. status → PENDING,
+    // attemptCount → 0, scheduledDate → now(), errorLog cleared.
+    resetForManualRetry(id: string): Promise<void>;
     linkArticle(id: string, articleId: string): Promise<void>;
     incrementAttempt(id: string): Promise<PostQueueEntity>;
     deleteByClientIdAndStatuses(

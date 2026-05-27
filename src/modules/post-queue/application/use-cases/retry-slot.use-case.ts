@@ -56,10 +56,9 @@ export class RetrySlotUseCase {
             );
         }
 
-        await this.postQueueRepository.updateStatus(
-            slotId,
-            QueueStatus.PENDING,
-        );
+        // Manual retry → fresh start: clears attemptCount, errorLog, and bumps
+        // scheduledDate to now() so the cron picks it up on the next tick.
+        await this.postQueueRepository.resetForManualRetry(slotId);
         this.queueEvents.emitChanged(clientId, "slot.retry");
     }
 }

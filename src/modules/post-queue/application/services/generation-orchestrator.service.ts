@@ -210,9 +210,12 @@ export class GenerationOrchestratorService {
                 `Slot ${slot.id} permanently failed after ${MAX_ATTEMPTS} attempts`,
             );
         } else {
-            await this.postQueueRepository.updateStatus(
+            // Reset scheduledDate to now so the next cron tick picks the slot up
+            // regardless of the original schedule. This matters when a manual
+            // "Process now" on a future-dated slot fails — without this, the
+            // retry would wait until the original (future) scheduledDate.
+            await this.postQueueRepository.requeueForRetry(
                 slot.id,
-                QueueStatus.PENDING,
                 errorMessage,
             );
             this.logger.warn(

@@ -331,6 +331,7 @@ describe("RetrySlotUseCase", () => {
         findById: jest.fn(),
         findClientIdById: jest.fn(),
         updateStatus: jest.fn(),
+        resetForManualRetry: jest.fn(),
     };
     const mockClientRepo = {
         findUserClient: jest.fn(),
@@ -358,11 +359,10 @@ describe("RetrySlotUseCase", () => {
 
     it("resets a FAILED slot to PENDING (ADMIN)", async () => {
         mockPostQueueRepo.findById.mockResolvedValue(failedSlot);
-        mockPostQueueRepo.updateStatus.mockResolvedValue(undefined);
+        mockPostQueueRepo.resetForManualRetry.mockResolvedValue(undefined);
         await make().execute("slot-1", admin);
-        expect(mockPostQueueRepo.updateStatus).toHaveBeenCalledWith(
+        expect(mockPostQueueRepo.resetForManualRetry).toHaveBeenCalledWith(
             "slot-1",
-            QueueStatus.PENDING,
         );
     });
 
@@ -372,7 +372,7 @@ describe("RetrySlotUseCase", () => {
             permission: ClientPermission.OWNER,
         });
         await make().execute("slot-1", editorOwner);
-        expect(mockPostQueueRepo.updateStatus).toHaveBeenCalled();
+        expect(mockPostQueueRepo.resetForManualRetry).toHaveBeenCalled();
     });
 
     it("throws ForbiddenException when EDITOR without OWNER", async () => {

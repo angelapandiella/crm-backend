@@ -137,6 +137,29 @@ export class PrismaPostQueueRepository implements IPostQueueRepository {
         });
     }
 
+    async requeueForRetry(id: string, errorLog: string): Promise<void> {
+        await this.prisma.postQueue.update({
+            where: { id },
+            data: {
+                status: QueueStatus.PENDING,
+                scheduledDate: new Date(),
+                errorLog,
+            },
+        });
+    }
+
+    async resetForManualRetry(id: string): Promise<void> {
+        await this.prisma.postQueue.update({
+            where: { id },
+            data: {
+                status: QueueStatus.PENDING,
+                scheduledDate: new Date(),
+                attemptCount: 0,
+                errorLog: null,
+            },
+        });
+    }
+
     async linkArticle(id: string, articleId: string): Promise<void> {
         await this.prisma.postQueue.update({
             where: { id },
