@@ -1,5 +1,4 @@
 export enum ArticleStatus {
-    DRAFT = "DRAFT",
     GENERATING = "GENERATING",
     REVIEW_PENDING = "REVIEW_PENDING",
     APPROVED = "APPROVED",

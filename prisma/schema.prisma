@@ -32,8 +32,7 @@ enum KeywordType {
 }
 
 enum ArticleStatus {
-  DRAFT           // content skeleton created, not yet sent to LLM
-  GENERATING      // LLM request in-flight
+  GENERATING      // LLM request in-flight (initial status set by the orchestrator)
   REVIEW_PENDING  // LLM returned content, waiting for human review
   APPROVED        // editor approved, ready to post to WP
   POSTED          // successfully published to WordPress
@@ -102,17 +101,18 @@ model UserClient {
 // ─── SEO configuration ────────────────────────────────────────────────────────
 
 model SeoProfile {
-  id               String   @id @default(uuid())
-  clientId         String   @unique
-  blogContext      String   @db.Text
+  id               String    @id @default(uuid())
+  clientId         String    @unique
+  blogContext      String    @db.Text
   editorialTone    String
   articlesPerMonth Int
   publicationDay   Int
   publicationHour  Int
-  publicationMin   Int      @default(0)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  timezone         String   @default("UTC")
+  publicationMin   Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  timezone         String    @default("UTC")
+  lastQueueRegenerationAt DateTime?
   client     Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
   keywords   SeoKeyword[]
   queueSlots PostQueue[]
@@ -166,7 +166,7 @@ model Article {
   content         String?       @db.Text
   metaDescription String?       @db.VarChar(160)
   generationPrompt String?      @db.Text
-  status          ArticleStatus @default(DRAFT)
+  status          ArticleStatus
   publishedAt     DateTime?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt

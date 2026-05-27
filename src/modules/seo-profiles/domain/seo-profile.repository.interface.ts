@@ -43,6 +43,10 @@ export interface ISeoProfileRepository {
         clientId: string,
         data: UpdateSeoProfileData,
     ): Promise<SeoProfileEntity>;
+    touchLastQueueRegeneration(
+        profileId: string,
+        at: Date,
+    ): Promise<void>;
     findKeywordById(id: string): Promise<SeoKeywordEntity | null>;
     findKeywordsByProfileId(profileId: string): Promise<SeoKeywordEntity[]>;
     findKeywordsByProfileIdPaginated(

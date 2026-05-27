@@ -8,6 +8,7 @@ export class SeoProfileEntity {
     publicationHour: number;
     publicationMin: number;
     timezone: string;
+    lastQueueRegenerationAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
 }

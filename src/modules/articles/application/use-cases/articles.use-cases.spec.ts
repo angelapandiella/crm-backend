@@ -158,7 +158,6 @@ describe("ApproveArticleUseCase", () => {
 
     it("throws BadRequestException for non-approvable statuses", async () => {
         for (const status of [
-            ArticleStatus.DRAFT,
             ArticleStatus.GENERATING,
             ArticleStatus.POSTED,
             ArticleStatus.FAILED,
@@ -291,7 +290,6 @@ describe("RejectArticleUseCase", () => {
 
     it("throws BadRequestException for non-rejectable statuses", async () => {
         for (const status of [
-            ArticleStatus.DRAFT,
             ArticleStatus.GENERATING,
             ArticleStatus.POSTED,
             ArticleStatus.FAILED,

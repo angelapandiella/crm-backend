@@ -1,9 +1,17 @@
+import { KeywordPriority } from "../../seo-profiles/domain/seo-keyword.entity";
+
 export enum QueueStatus {
     PENDING = "PENDING",
     PROCESSING = "PROCESSING",
     COMPLETED = "COMPLETED",
     FAILED = "FAILED",
     CANCELLED = "CANCELLED",
+}
+
+export interface PostQueueKeywordSummary {
+    id: string;
+    keyword: string;
+    priority: KeywordPriority;
 }
 
 export class PostQueueEntity {
@@ -17,4 +25,5 @@ export class PostQueueEntity {
     articleId: string | null;
     createdAt: Date;
     updatedAt: Date;
+    keyword?: PostQueueKeywordSummary | null;
 }

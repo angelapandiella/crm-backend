@@ -6,14 +6,17 @@ import type {
     CreatePostQueueSlotData,
 } from "../domain/post-queue.repository.interface";
 import { PostQueueEntity, QueueStatus } from "../domain/post-queue.entity";
-import type { PostQueue } from "@prisma/client";
+import { KeywordPriority } from "../../seo-profiles/domain/seo-keyword.entity";
+import type { PostQueue, SeoKeyword } from "@prisma/client";
 import type { PageResult, PaginationParams } from "@shared/pagination";
+
+type PostQueueWithKeyword = PostQueue & { keyword?: SeoKeyword | null };
 
 @Injectable()
 export class PrismaPostQueueRepository implements IPostQueueRepository {
     constructor(private readonly prisma: PrismaService) {}
 
-    private toEntity(r: PostQueue): PostQueueEntity {
+    private toEntity(r: PostQueueWithKeyword): PostQueueEntity {
         const e = new PostQueueEntity();
         e.id = r.id;
         e.seoProfileId = r.seoProfileId;
@@ -25,11 +28,23 @@ export class PrismaPostQueueRepository implements IPostQueueRepository {
         e.articleId = r.articleId;
         e.createdAt = r.createdAt;
         e.updatedAt = r.updatedAt;
+        if (r.keyword !== undefined) {
+            e.keyword = r.keyword
+                ? {
+                      id: r.keyword.id,
+                      keyword: r.keyword.keyword,
+                      priority: r.keyword.priority as KeywordPriority,
+                  }
+                : null;
+        }
         return e;
     }
 
     async findById(id: string): Promise<PostQueueEntity | null> {
-        const r = await this.prisma.postQueue.findUnique({ where: { id } });
+        const r = await this.prisma.postQueue.findUnique({
+            where: { id },
+            include: { keyword: true },
+        });
         return r ? this.toEntity(r) : null;
     }
 
@@ -60,6 +75,7 @@ export class PrismaPostQueueRepository implements IPostQueueRepository {
                 orderBy: { scheduledDate: "asc" },
                 skip: pagination.skip,
                 take: pagination.take,
+                include: { keyword: true },
             }),
             this.prisma.postQueue.count({ where }),
         ]);

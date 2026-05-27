@@ -49,7 +49,7 @@ export class GenerateQueueForClientUseCase {
             await this.seoProfileRepository.findKeywordsByProfileId(profile.id);
         const activeKeywords = keywords.filter((k) => k.isActive);
 
-        return this.generateQueueSlotsUseCase.execute({
+        const result = await this.generateQueueSlotsUseCase.execute({
             profileId: profile.id,
             articlesPerMonth: profile.articlesPerMonth,
             publicationDay: profile.publicationDay,
@@ -62,5 +62,12 @@ export class GenerateQueueForClientUseCase {
                 priority: k.priority,
             })),
         });
+
+        await this.seoProfileRepository.touchLastQueueRegeneration(
+            profile.id,
+            new Date(),
+        );
+
+        return result;
     }
 }

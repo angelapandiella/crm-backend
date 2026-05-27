@@ -32,7 +32,8 @@ export class PrismaSeoProfileRepository implements ISeoProfileRepository {
         e.publicationDay = r.publicationDay;
         e.publicationHour = r.publicationHour;
         e.publicationMin = r.publicationMin;
-        e.timezone = r.timezone; // ← added
+        e.timezone = r.timezone;
+        e.lastQueueRegenerationAt = r.lastQueueRegenerationAt;
         e.createdAt = r.createdAt;
         e.updatedAt = r.updatedAt;
         return e;
@@ -72,6 +73,16 @@ export class PrismaSeoProfileRepository implements ISeoProfileRepository {
             data,
         });
         return this.toProfileEntity(r);
+    }
+
+    async touchLastQueueRegeneration(
+        profileId: string,
+        at: Date,
+    ): Promise<void> {
+        await this.prisma.seoProfile.update({
+            where: { id: profileId },
+            data: { lastQueueRegenerationAt: at },
+        });
     }
 
     // ── SeoKeyword ───────────────────────────────────────────────────────────────

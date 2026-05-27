@@ -1,9 +1,17 @@
 import { PostQueueEntity, QueueStatus } from "../../domain/post-queue.entity";
+import { KeywordPriority } from "../../../seo-profiles/domain/seo-keyword.entity";
+
+export class PostQueueKeywordDto {
+    id: string;
+    keyword: string;
+    priority: KeywordPriority;
+}
 
 export class PostQueueResponseDto {
     id: string;
     seoProfileId: string;
     keywordId: string | null;
+    keyword: PostQueueKeywordDto | null;
     scheduledDate: Date;
     status: QueueStatus;
     attemptCount: number;
@@ -17,6 +25,7 @@ export class PostQueueResponseDto {
         dto.id = e.id;
         dto.seoProfileId = e.seoProfileId;
         dto.keywordId = e.keywordId;
+        dto.keyword = e.keyword ?? null;
         dto.scheduledDate = e.scheduledDate;
         dto.status = e.status;
         dto.attemptCount = e.attemptCount;
