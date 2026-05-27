@@ -7,6 +7,7 @@ import { SeoProfilesModule } from "../../seo-profiles/infrastructure/seo-profile
 import { RoundRobinKeywordService } from "../application/services/round-robin-keyword.service";
 import { SlotDateGeneratorService } from "../application/services/slot-date-generator.service";
 import { GenerationOrchestratorService } from "../application/services/generation-orchestrator.service";
+import { QueueEventsService } from "../application/services/queue-events.service";
 import { GenerateQueueSlotsUseCase } from "../application/use-cases/generate-queue-slots.use-case";
 import { GenerateQueueForClientUseCase } from "../application/use-cases/generate-queue-for-client.use-case";
 import { FindQueueSlotsUseCase } from "../application/use-cases/find-queue-slots.use-case";
@@ -27,6 +28,7 @@ import { PostQueueController } from "../interface/post-queue.controller";
         RoundRobinKeywordService,
         SlotDateGeneratorService,
         GenerationOrchestratorService,
+        QueueEventsService,
         GenerateQueueSlotsUseCase,
         GenerateQueueForClientUseCase,
         FindQueueSlotsUseCase,

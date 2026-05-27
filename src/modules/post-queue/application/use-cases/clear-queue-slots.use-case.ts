@@ -7,6 +7,7 @@ import { QueueStatus } from "../../domain/post-queue.entity";
 import { ClientNotFoundError } from "../../../clients/domain/client.errors";
 import { assertCanManage } from "../../../clients/application/client-permission.helper";
 import type { RequestingUser } from "../../../clients/application/client-permission.helper";
+import { QueueEventsService } from "../services/queue-events.service";
 
 const CLEARABLE_STATUSES: QueueStatus[] = [
     QueueStatus.PENDING,
@@ -26,6 +27,7 @@ export class ClearQueueSlotsUseCase {
         private readonly postQueueRepository: IPostQueueRepository,
         @Inject(CLIENT_REPOSITORY)
         private readonly clientRepository: IClientRepository,
+        private readonly queueEvents: QueueEventsService,
     ) {}
 
     async execute(
@@ -57,6 +59,10 @@ export class ClearQueueSlotsUseCase {
                 input.clientId,
                 safe,
             );
+
+        if (deleted > 0) {
+            this.queueEvents.emitChanged(input.clientId, "queue.cleared");
+        }
 
         return { deleted };
     }

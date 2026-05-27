@@ -31,6 +31,16 @@ export class FindQueueSlotsUseCase {
         requestingUser: RequestingUser,
         pagination: PaginationParams,
     ): Promise<PageResult<PostQueueEntity>> {
+        await this.assertCanRead(clientId, requestingUser);
+        return this.postQueueRepository.findByClientId(clientId, pagination);
+    }
+
+    // Permission check shared with the SSE stream endpoint (and any future
+    // queue-read consumer): assigned-or-admin on the client.
+    async assertCanRead(
+        clientId: string,
+        requestingUser: RequestingUser,
+    ): Promise<void> {
         const client = await this.clientRepository.findById(clientId);
         if (!client)
             throw new NotFoundException(
@@ -47,8 +57,6 @@ export class FindQueueSlotsUseCase {
                     new ClientForbiddenError().message,
                 );
         }
-
-        return this.postQueueRepository.findByClientId(clientId, pagination);
     }
 
     async byId(

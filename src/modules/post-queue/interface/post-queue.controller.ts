@@ -9,8 +9,10 @@ import {
     Patch,
     Post,
     Query,
+    Sse,
     UseGuards,
 } from "@nestjs/common";
+import type { Observable } from "rxjs";
 import {
     PaginatedResponseDto,
     PaginationQueryDto,
@@ -24,6 +26,10 @@ import { RetrySlotUseCase } from "../application/use-cases/retry-slot.use-case";
 import { ClearQueueSlotsUseCase } from "../application/use-cases/clear-queue-slots.use-case";
 import { GenerateQueueForClientUseCase } from "../application/use-cases/generate-queue-for-client.use-case";
 import { ProcessSlotManuallyUseCase } from "../application/use-cases/process-slot-manually.use-case";
+import {
+    QueueChangedPayload,
+    QueueEventsService,
+} from "../application/services/queue-events.service";
 import { PostQueueResponseDto } from "./dto/post-queue-response.dto";
 import { ClearQueueDto } from "./dto/clear-queue.dto";
 
@@ -36,7 +42,21 @@ export class PostQueueController {
         private readonly clearQueueSlotsUseCase: ClearQueueSlotsUseCase,
         private readonly generateQueueForClientUseCase: GenerateQueueForClientUseCase,
         private readonly processSlotManuallyUseCase: ProcessSlotManuallyUseCase,
+        private readonly queueEvents: QueueEventsService,
     ) {}
+
+    // SSE stream of queue mutations for a given client. The controller does the
+    // permission check up-front (Assigned + ADMIN); on subscribe we hand off to
+    // the QueueEventsService observable filtered by clientId. Declared before
+    // the parameterised `:id` routes so Express doesn't treat "events" as an ID.
+    @Sse("client/:clientId/events")
+    async streamEvents(
+        @Param("clientId") clientId: string,
+        @CurrentUser() user: RequestingUser,
+    ): Promise<Observable<{ data: QueueChangedPayload }>> {
+        await this.findQueueSlotsUseCase.assertCanRead(clientId, user);
+        return this.queueEvents.streamFor(clientId);
+    }
 
     @Get("client/:clientId")
     async findByClient(

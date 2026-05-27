@@ -4,6 +4,7 @@ import { ArticleStatus } from "../../../articles/domain/article.entity";
 
 const mockPostQueueRepo = {
     findDueSlots: jest.fn(),
+    findClientIdById: jest.fn().mockResolvedValue("client-1"),
     updateStatus: jest.fn(),
     linkArticle: jest.fn(),
     incrementAttempt: jest.fn(),
@@ -28,6 +29,7 @@ const mockGemini = { generateArticle: jest.fn() };
 const mockPromptBuilder = { build: jest.fn().mockReturnValue("prompt text") };
 const mockWordpress = { createDraft: jest.fn() };
 const mockRoundRobin = { getSecondaryKeywords: jest.fn().mockReturnValue([]) };
+const mockQueueEvents = { emitChanged: jest.fn() };
 
 function make() {
     return new GenerationOrchestratorService(
@@ -39,6 +41,7 @@ function make() {
         mockPromptBuilder,
         mockWordpress as any,
         mockRoundRobin as any,
+        mockQueueEvents as any,
     );
 }
 

@@ -15,6 +15,7 @@ import {
 } from "../../domain/post-queue.errors";
 import { assertCanManage } from "../../../clients/application/client-permission.helper";
 import type { RequestingUser } from "../../../clients/application/client-permission.helper";
+import { QueueEventsService } from "../services/queue-events.service";
 
 @Injectable()
 export class RetrySlotUseCase {
@@ -23,6 +24,7 @@ export class RetrySlotUseCase {
         private readonly postQueueRepository: IPostQueueRepository,
         @Inject(CLIENT_REPOSITORY)
         private readonly clientRepository: IClientRepository,
+        private readonly queueEvents: QueueEventsService,
     ) {}
 
     async execute(
@@ -58,5 +60,6 @@ export class RetrySlotUseCase {
             slotId,
             QueueStatus.PENDING,
         );
+        this.queueEvents.emitChanged(clientId, "slot.retry");
     }
 }

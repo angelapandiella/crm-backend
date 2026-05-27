@@ -11,6 +11,7 @@ import { GeminiService } from "../../../articles/infrastructure/gemini.service";
 import { PromptBuilderService } from "../../../articles/application/services/prompt-builder.service";
 import { WordPressApiService } from "../../../wordpress/infrastructure/wordpress-api.service";
 import { RoundRobinKeywordService } from "./round-robin-keyword.service";
+import { QueueEventsService } from "./queue-events.service";
 import { QueueStatus, PostQueueEntity } from "../../domain/post-queue.entity";
 import { ArticleStatus } from "../../../articles/domain/article.entity";
 import { PrismaService } from "../../../../shared/prisma/prisma.service";
@@ -34,6 +35,7 @@ export class GenerationOrchestratorService {
         private readonly promptBuilder: PromptBuilderService,
         private readonly wordpressService: WordPressApiService,
         private readonly roundRobin: RoundRobinKeywordService,
+        private readonly queueEvents: QueueEventsService,
     ) {}
 
     // ── Cron: runs every minute ──────────────────────────────────────────────────
@@ -71,10 +73,17 @@ export class GenerationOrchestratorService {
     async processSlot(slot: PostQueueEntity): Promise<void> {
         this.logger.log(`Processing slot ${slot.id}`);
 
+        // Resolve clientId up-front so we can emit SSE events even on early
+        // failures (the slot's profile may be missing, in which case the
+        // catch below has no clientId in scope from the main resolution).
+        const clientId =
+            await this.postQueueRepository.findClientIdById(slot.id);
+
         await this.postQueueRepository.updateStatus(
             slot.id,
             QueueStatus.PROCESSING,
         );
+        if (clientId) this.queueEvents.emitChanged(clientId, "slot.processing");
 
         try {
             const [profile, primaryKeyword] = await Promise.all([
@@ -155,12 +164,16 @@ export class GenerationOrchestratorService {
                 slot.id,
                 QueueStatus.COMPLETED,
             );
+            this.queueEvents.emitChanged(
+                profile.client.id,
+                "slot.completed",
+            );
 
             this.logger.log(
                 `Slot ${slot.id} completed — article ${article.id} posted to WP draft (post ID ${wpResult.wpPostId})`,
             );
         } catch (err) {
-            await this.handleFailure(slot, err);
+            await this.handleFailure(slot, err, clientId);
         }
     }
 
@@ -169,6 +182,7 @@ export class GenerationOrchestratorService {
     private async handleFailure(
         slot: PostQueueEntity,
         err: unknown,
+        clientId: string | null,
     ): Promise<void> {
         const errorMessage = err instanceof Error ? err.message : String(err);
         this.logger.error(
@@ -205,6 +219,8 @@ export class GenerationOrchestratorService {
                 `Slot ${slot.id} will be retried (attempt ${updated.attemptCount}/${MAX_ATTEMPTS})`,
             );
         }
+
+        if (clientId) this.queueEvents.emitChanged(clientId, "slot.failed");
     }
 
     private chunk<T>(arr: T[], size: number): T[][] {

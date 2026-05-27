@@ -11,6 +11,7 @@ import {
     GenerateQueueSlotsUseCase,
     GenerateQueueSlotsResult,
 } from "./generate-queue-slots.use-case";
+import { QueueEventsService } from "../services/queue-events.service";
 
 @Injectable()
 export class GenerateQueueForClientUseCase {
@@ -20,6 +21,7 @@ export class GenerateQueueForClientUseCase {
         @Inject(SEO_PROFILE_REPOSITORY)
         private readonly seoProfileRepository: ISeoProfileRepository,
         private readonly generateQueueSlotsUseCase: GenerateQueueSlotsUseCase,
+        private readonly queueEvents: QueueEventsService,
     ) {}
 
     async execute(
@@ -67,6 +69,10 @@ export class GenerateQueueForClientUseCase {
             profile.id,
             new Date(),
         );
+
+        if (result.created > 0) {
+            this.queueEvents.emitChanged(clientId, "queue.generated");
+        }
 
         return result;
     }

@@ -335,11 +335,13 @@ describe("RetrySlotUseCase", () => {
     const mockClientRepo = {
         findUserClient: jest.fn(),
     };
+    const mockQueueEvents = { emitChanged: jest.fn() };
 
     function make() {
         return new RetrySlotUseCase(
             mockPostQueueRepo as any,
             mockClientRepo as any,
+            mockQueueEvents as any,
         );
     }
 
