@@ -144,6 +144,47 @@ export class WordPressApiService {
         }
     }
 
+    // Deletes a WP post (force=true → bypasses trash). Used by the reject flow
+    // to clean up the auto-generated draft. Throws WordPressPostError on failure
+    // so callers can decide whether to surface or swallow it (reject is
+    // best-effort — see RejectArticleUseCase).
+    async deletePost(
+        credentials: WordPressCredentials,
+        wpPostId: number,
+    ): Promise<void> {
+        const endpoint = `${this.postsEndpoint(credentials.wpUrl)}/${wpPostId}?force=true`;
+        const token = this.buildAuthToken(credentials);
+
+        try {
+            const response = await fetch(endpoint, {
+                method: "DELETE",
+                headers: { Authorization: `Basic ${token}` },
+            });
+
+            // 404 = already gone (someone deleted it manually). Treat as success.
+            if (response.status === 404) {
+                this.logger.log(
+                    `WordPress post ${wpPostId} already deleted (404)`,
+                );
+                return;
+            }
+
+            if (!response.ok) {
+                const body = await response.text();
+                throw new WordPressPostError(
+                    `HTTP ${response.status}: ${body}`,
+                );
+            }
+
+            this.logger.log(`WordPress post ${wpPostId} deleted`);
+        } catch (err) {
+            if (err instanceof WordPressPostError) throw err;
+            throw new WordPressPostError(
+                err instanceof Error ? err.message : String(err),
+            );
+        }
+    }
+
     // Updates an existing WP draft's title/content/excerpt without changing its status.
     // Used to keep WP in sync when an editor edits an article during review.
     async updateDraft(

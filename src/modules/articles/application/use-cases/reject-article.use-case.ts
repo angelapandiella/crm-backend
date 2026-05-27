@@ -1,6 +1,7 @@
 import {
     Inject,
     Injectable,
+    Logger,
     NotFoundException,
     BadRequestException,
 } from "@nestjs/common";
@@ -15,6 +16,7 @@ import {
 } from "../../domain/article.errors";
 import { assertCanManage } from "../../../clients/application/client-permission.helper";
 import type { RequestingUser } from "../../../clients/application/client-permission.helper";
+import { WordPressApiService } from "../../../wordpress/infrastructure/wordpress-api.service";
 
 const REJECTABLE_STATUSES = [
     ArticleStatus.REVIEW_PENDING,
@@ -23,11 +25,14 @@ const REJECTABLE_STATUSES = [
 
 @Injectable()
 export class RejectArticleUseCase {
+    private readonly logger = new Logger(RejectArticleUseCase.name);
+
     constructor(
         @Inject(ARTICLE_REPOSITORY)
         private readonly articleRepository: IArticleRepository,
         @Inject(CLIENT_REPOSITORY)
         private readonly clientRepository: IClientRepository,
+        private readonly wordpressService: WordPressApiService,
     ) {}
 
     async execute(
@@ -58,8 +63,33 @@ export class RejectArticleUseCase {
         );
         assertCanManage(requestingUser, membership?.permission ?? null);
 
-        return this.articleRepository.update(articleId, {
+        const rejected = await this.articleRepository.update(articleId, {
             status: ArticleStatus.REJECTED,
         });
+
+        // Best-effort: clean up the auto-generated WP draft. If WP rejects the
+        // delete (network, auth, etc.) we log and move on — the article is
+        // already REJECTED locally and forcing the rejection to fail because of
+        // a WP cleanup hiccup would surprise editors.
+        if (article.wpPostId !== null) {
+            try {
+                await this.wordpressService.deletePost(
+                    {
+                        wpUrl: client.wpUrl,
+                        wpUser: client.wpUser,
+                        wpAppPassword: client.wpAppPassword,
+                    },
+                    article.wpPostId,
+                );
+            } catch (err) {
+                const message =
+                    err instanceof Error ? err.message : String(err);
+                this.logger.warn(
+                    `Failed to delete WP post ${article.wpPostId} for rejected article ${articleId}: ${message}`,
+                );
+            }
+        }
+
+        return rejected;
     }
 }

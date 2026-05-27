@@ -5,7 +5,13 @@ import {
 } from "@nestjs/common";
 import { ApproveArticleUseCase } from "./approve-article.use-case";
 import { FindArticleUseCase } from "./find-article.use-case";
+import { PublishArticleUseCase } from "./publish-article.use-case";
 import { RejectArticleUseCase } from "./reject-article.use-case";
+import {
+    BatchApproveArticlesUseCase,
+    BatchPublishArticlesUseCase,
+    BatchRejectArticlesUseCase,
+} from "./batch-articles.use-case";
 import { PromptBuilderService } from "./../services/prompt-builder.service";
 import { ArticleStatus } from "../../domain/article.entity";
 import { ClientPermission } from "../../../clients/domain/user-client.entity";
@@ -27,6 +33,7 @@ const mockWordpress = {
     createDraft: jest.fn(),
     createPublished: jest.fn(),
     publishExisting: jest.fn(),
+    deletePost: jest.fn(),
 };
 
 const adminUser = { id: "admin-1", role: "ADMIN" };
@@ -64,89 +71,42 @@ describe("ApproveArticleUseCase", () => {
         return new ApproveArticleUseCase(
             mockArticleRepo as any,
             mockClientRepo as any,
-            mockWordpress as any,
         );
     }
 
-    it("publishes the existing WP draft when wpPostId is set", async () => {
-        const withDraft = { ...baseArticle, wpPostId: 42 };
-        mockArticleRepo.findById.mockResolvedValue(withDraft);
-        mockClientRepo.findById.mockResolvedValue(baseClient);
-        mockClientRepo.findUserClient.mockResolvedValue(null); // admin
-        mockWordpress.publishExisting.mockResolvedValue({
-            wpPostId: 42,
-            link: "https://acme.com/p/42",
-        });
-        mockArticleRepo.update
-            .mockResolvedValueOnce({
-                ...withDraft,
-                status: ArticleStatus.APPROVED,
-            })
-            .mockResolvedValueOnce({
-                ...withDraft,
-                status: ArticleStatus.POSTED,
-            });
-
-        const result = await make().execute("article-1", adminUser);
-
-        expect(mockWordpress.publishExisting).toHaveBeenCalledWith(
-            expect.any(Object),
-            42,
-        );
-        expect(mockWordpress.createPublished).not.toHaveBeenCalled();
-        expect(result.status).toBe(ArticleStatus.POSTED);
-        expect(result.wpPostId).toBe(42);
-    });
-
-    it("creates a published WP post when wpPostId is null", async () => {
-        mockArticleRepo.findById.mockResolvedValue(baseArticle); // wpPostId: null
+    it("transitions REVIEW_PENDING to APPROVED without touching WordPress", async () => {
+        mockArticleRepo.findById.mockResolvedValue(baseArticle);
         mockClientRepo.findById.mockResolvedValue(baseClient);
         mockClientRepo.findUserClient.mockResolvedValue(null);
-        mockWordpress.createPublished.mockResolvedValue({
-            wpPostId: 7,
-            link: "https://acme.com/p/7",
-        });
-        mockArticleRepo.update
-            .mockResolvedValueOnce({
-                ...baseArticle,
-                status: ArticleStatus.APPROVED,
-            })
-            .mockResolvedValueOnce({
-                ...baseArticle,
-                status: ArticleStatus.POSTED,
-                wpPostId: 7,
-            });
-
-        const result = await make().execute("article-1", adminUser);
-
-        expect(mockWordpress.createPublished).toHaveBeenCalled();
-        expect(mockWordpress.publishExisting).not.toHaveBeenCalled();
-        expect(result.status).toBe(ArticleStatus.POSTED);
-        expect(result.wpPostId).toBe(7);
-    });
-
-    it("can approve an already APPROVED article (idempotent re-publish)", async () => {
-        const approvedArticle = {
+        mockArticleRepo.update.mockResolvedValue({
             ...baseArticle,
             status: ArticleStatus.APPROVED,
-            wpPostId: 99,
-        };
-        mockArticleRepo.findById.mockResolvedValue(approvedArticle);
-        mockClientRepo.findById.mockResolvedValue(baseClient);
-        mockClientRepo.findUserClient.mockResolvedValue(null);
-        mockWordpress.publishExisting.mockResolvedValue({
-            wpPostId: 99,
-            link: "https://acme.com/p/99",
         });
-        mockArticleRepo.update
-            .mockResolvedValueOnce(approvedArticle)
-            .mockResolvedValueOnce({
-                ...approvedArticle,
-                status: ArticleStatus.POSTED,
-            });
 
         const result = await make().execute("article-1", adminUser);
-        expect(result.status).toBe(ArticleStatus.POSTED);
+
+        expect(result.status).toBe(ArticleStatus.APPROVED);
+        expect(mockArticleRepo.update).toHaveBeenCalledWith("article-1", {
+            status: ArticleStatus.APPROVED,
+        });
+        expect(mockWordpress.publishExisting).not.toHaveBeenCalled();
+        expect(mockWordpress.createPublished).not.toHaveBeenCalled();
+    });
+
+    it("is idempotent on an already APPROVED article", async () => {
+        mockArticleRepo.findById.mockResolvedValue({
+            ...baseArticle,
+            status: ArticleStatus.APPROVED,
+        });
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockClientRepo.findUserClient.mockResolvedValue(null);
+        mockArticleRepo.update.mockResolvedValue({
+            ...baseArticle,
+            status: ArticleStatus.APPROVED,
+        });
+
+        const result = await make().execute("article-1", adminUser);
+        expect(result.status).toBe(ArticleStatus.APPROVED);
     });
 
     it("throws NotFoundException when article not found", async () => {
@@ -173,14 +133,6 @@ describe("ApproveArticleUseCase", () => {
         }
     });
 
-    it("throws NotFoundException when associated client not found", async () => {
-        mockArticleRepo.findById.mockResolvedValue(baseArticle);
-        mockClientRepo.findById.mockResolvedValue(null);
-        await expect(
-            make().execute("article-1", adminUser),
-        ).rejects.toBeInstanceOf(NotFoundException);
-    });
-
     it("throws ForbiddenException for editor without manage permission", async () => {
         mockArticleRepo.findById.mockResolvedValue(baseArticle);
         mockClientRepo.findById.mockResolvedValue(baseClient);
@@ -194,48 +146,137 @@ describe("ApproveArticleUseCase", () => {
         mockArticleRepo.findById.mockResolvedValue(baseArticle);
         mockClientRepo.findById.mockResolvedValue(baseClient);
         mockClientRepo.findUserClient.mockResolvedValue(ownerMembership);
+        mockArticleRepo.update.mockResolvedValue({
+            ...baseArticle,
+            status: ArticleStatus.APPROVED,
+        });
+
+        const result = await make().execute("article-1", editorUser);
+        expect(result.status).toBe(ArticleStatus.APPROVED);
+    });
+});
+
+// ─── PublishArticleUseCase ────────────────────────────────────────────────────
+
+describe("PublishArticleUseCase", () => {
+    function make() {
+        return new PublishArticleUseCase(
+            mockArticleRepo as any,
+            mockClientRepo as any,
+            mockWordpress as any,
+        );
+    }
+
+    const approvedArticle = {
+        ...baseArticle,
+        status: ArticleStatus.APPROVED,
+    };
+
+    it("publishes the existing WP draft when wpPostId is set", async () => {
+        const withDraft = { ...approvedArticle, wpPostId: 42 };
+        mockArticleRepo.findById.mockResolvedValue(withDraft);
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockClientRepo.findUserClient.mockResolvedValue(null);
+        mockWordpress.publishExisting.mockResolvedValue({
+            wpPostId: 42,
+            link: "https://acme.com/p/42",
+        });
+        mockArticleRepo.update.mockResolvedValue({
+            ...withDraft,
+            status: ArticleStatus.POSTED,
+        });
+
+        const result = await make().execute("article-1", adminUser);
+
+        expect(mockWordpress.publishExisting).toHaveBeenCalledWith(
+            expect.objectContaining({ wpUrl: baseClient.wpUrl }),
+            42,
+        );
+        expect(mockWordpress.createPublished).not.toHaveBeenCalled();
+        expect(result.status).toBe(ArticleStatus.POSTED);
+    });
+
+    it("creates a published WP post when wpPostId is null", async () => {
+        mockArticleRepo.findById.mockResolvedValue(approvedArticle);
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockClientRepo.findUserClient.mockResolvedValue(null);
         mockWordpress.createPublished.mockResolvedValue({
             wpPostId: 7,
             link: "https://acme.com/p/7",
         });
-        mockArticleRepo.update
-            .mockResolvedValueOnce({
+        mockArticleRepo.update.mockResolvedValue({
+            ...approvedArticle,
+            status: ArticleStatus.POSTED,
+            wpPostId: 7,
+        });
+
+        const result = await make().execute("article-1", adminUser);
+
+        expect(mockWordpress.createPublished).toHaveBeenCalled();
+        expect(mockWordpress.publishExisting).not.toHaveBeenCalled();
+        expect(result.status).toBe(ArticleStatus.POSTED);
+        expect(result.wpPostId).toBe(7);
+    });
+
+    it("is idempotent on already POSTED articles (no WP call)", async () => {
+        mockArticleRepo.findById.mockResolvedValue({
+            ...baseArticle,
+            status: ArticleStatus.POSTED,
+            wpPostId: 99,
+        });
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockClientRepo.findUserClient.mockResolvedValue(null);
+
+        const result = await make().execute("article-1", adminUser);
+
+        expect(result.status).toBe(ArticleStatus.POSTED);
+        expect(mockWordpress.publishExisting).not.toHaveBeenCalled();
+        expect(mockWordpress.createPublished).not.toHaveBeenCalled();
+        expect(mockArticleRepo.update).not.toHaveBeenCalled();
+    });
+
+    it("throws BadRequestException for non-publishable statuses", async () => {
+        for (const status of [
+            ArticleStatus.REVIEW_PENDING,
+            ArticleStatus.GENERATING,
+            ArticleStatus.FAILED,
+            ArticleStatus.REJECTED,
+        ]) {
+            mockArticleRepo.findById.mockResolvedValue({
                 ...baseArticle,
-                status: ArticleStatus.APPROVED,
-            })
-            .mockResolvedValueOnce({
-                ...baseArticle,
-                status: ArticleStatus.POSTED,
-                wpPostId: 7,
+                status,
             });
+            await expect(
+                make().execute("article-1", adminUser),
+            ).rejects.toBeInstanceOf(BadRequestException);
+        }
+    });
+
+    it("throws ForbiddenException for editor without manage permission", async () => {
+        mockArticleRepo.findById.mockResolvedValue(approvedArticle);
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockClientRepo.findUserClient.mockResolvedValue(editorMembership);
+        await expect(
+            make().execute("article-1", editorUser),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it("owner can publish an article", async () => {
+        mockArticleRepo.findById.mockResolvedValue(approvedArticle);
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockClientRepo.findUserClient.mockResolvedValue(ownerMembership);
+        mockWordpress.createPublished.mockResolvedValue({
+            wpPostId: 5,
+            link: "https://acme.com/p/5",
+        });
+        mockArticleRepo.update.mockResolvedValue({
+            ...approvedArticle,
+            status: ArticleStatus.POSTED,
+            wpPostId: 5,
+        });
 
         const result = await make().execute("article-1", editorUser);
         expect(result.status).toBe(ArticleStatus.POSTED);
-    });
-
-    it("calls WordPress with the client credentials", async () => {
-        mockArticleRepo.findById.mockResolvedValue(baseArticle);
-        mockClientRepo.findById.mockResolvedValue(baseClient);
-        mockClientRepo.findUserClient.mockResolvedValue(null);
-        mockWordpress.createPublished.mockResolvedValue({
-            wpPostId: 1,
-            link: "https://acme.com/p/1",
-        });
-        mockArticleRepo.update.mockResolvedValue({
-            ...baseArticle,
-            status: ArticleStatus.POSTED,
-        });
-
-        await make().execute("article-1", adminUser);
-
-        expect(mockWordpress.createPublished).toHaveBeenCalledWith(
-            {
-                wpUrl: "https://acme.com",
-                wpUser: "admin",
-                wpAppPassword: "enc:password",
-            },
-            expect.any(Object),
-        );
     });
 });
 
@@ -246,6 +287,7 @@ describe("RejectArticleUseCase", () => {
         return new RejectArticleUseCase(
             mockArticleRepo as any,
             mockClientRepo as any,
+            mockWordpress as any,
         );
     }
 
@@ -333,6 +375,56 @@ describe("RejectArticleUseCase", () => {
         await expect(
             make().execute("article-1", adminUser),
         ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it("deletes the WP draft when wpPostId is set", async () => {
+        const withDraft = { ...baseArticle, wpPostId: 99 };
+        mockArticleRepo.findById.mockResolvedValue(withDraft);
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockClientRepo.findUserClient.mockResolvedValue(null);
+        mockArticleRepo.update.mockResolvedValue({
+            ...withDraft,
+            status: ArticleStatus.REJECTED,
+        });
+        mockWordpress.deletePost.mockResolvedValue(undefined);
+
+        await make().execute("article-1", adminUser);
+
+        expect(mockWordpress.deletePost).toHaveBeenCalledWith(
+            expect.objectContaining({ wpUrl: baseClient.wpUrl }),
+            99,
+        );
+    });
+
+    it("does not touch WordPress when wpPostId is null", async () => {
+        mockArticleRepo.findById.mockResolvedValue(baseArticle);
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockClientRepo.findUserClient.mockResolvedValue(null);
+        mockArticleRepo.update.mockResolvedValue({
+            ...baseArticle,
+            status: ArticleStatus.REJECTED,
+        });
+
+        await make().execute("article-1", adminUser);
+
+        expect(mockWordpress.deletePost).not.toHaveBeenCalled();
+    });
+
+    it("swallows WP delete errors so the rejection still succeeds", async () => {
+        const withDraft = { ...baseArticle, wpPostId: 99 };
+        mockArticleRepo.findById.mockResolvedValue(withDraft);
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockClientRepo.findUserClient.mockResolvedValue(null);
+        mockArticleRepo.update.mockResolvedValue({
+            ...withDraft,
+            status: ArticleStatus.REJECTED,
+        });
+        mockWordpress.deletePost.mockRejectedValue(new Error("WP down"));
+
+        const result = await make().execute("article-1", adminUser);
+
+        expect(result.status).toBe(ArticleStatus.REJECTED);
+        expect(mockWordpress.deletePost).toHaveBeenCalled();
     });
 });
 
@@ -487,5 +579,94 @@ describe("PromptBuilderService", () => {
         });
         expect(prompt.trim()).toBe(prompt);
         expect(prompt.length).toBeGreaterThan(100);
+    });
+});
+
+// ─── Batch use cases ──────────────────────────────────────────────────────────
+
+describe("BatchApproveArticlesUseCase", () => {
+    const approve = { execute: jest.fn() };
+    const make = () => new BatchApproveArticlesUseCase(approve as any);
+
+    beforeEach(() => jest.clearAllMocks());
+
+    it("collects successes and per-id failures", async () => {
+        approve.execute
+            .mockResolvedValueOnce({ id: "a", status: ArticleStatus.APPROVED })
+            .mockRejectedValueOnce(new BadRequestException("bad transition"))
+            .mockResolvedValueOnce({ id: "c", status: ArticleStatus.APPROVED });
+
+        const result = await make().execute(["a", "b", "c"], adminUser);
+
+        expect(result.succeeded).toHaveLength(2);
+        expect(result.failed).toEqual([
+            expect.objectContaining({
+                id: "b",
+                statusCode: 400,
+                reason: expect.stringContaining("bad transition"),
+            }),
+        ]);
+    });
+
+    it("maps NotFoundException to statusCode 404 and ForbiddenException to 403", async () => {
+        approve.execute
+            .mockRejectedValueOnce(new NotFoundException("missing"))
+            .mockRejectedValueOnce(new ForbiddenException("nope"));
+
+        const result = await make().execute(["a", "b"], adminUser);
+
+        expect(result.succeeded).toHaveLength(0);
+        expect(result.failed.map((f) => f.statusCode)).toEqual([404, 403]);
+    });
+
+    it("processes ids sequentially in the order received", async () => {
+        const order: string[] = [];
+        approve.execute.mockImplementation(async (id: string) => {
+            order.push(id);
+            return { id, status: ArticleStatus.APPROVED };
+        });
+
+        await make().execute(["x", "y", "z"], adminUser);
+
+        expect(order).toEqual(["x", "y", "z"]);
+    });
+});
+
+describe("BatchPublishArticlesUseCase", () => {
+    const publish = { execute: jest.fn() };
+    const make = () => new BatchPublishArticlesUseCase(publish as any);
+
+    beforeEach(() => jest.clearAllMocks());
+
+    it("delegates each id to PublishArticleUseCase", async () => {
+        publish.execute.mockResolvedValue({
+            id: "a",
+            status: ArticleStatus.POSTED,
+        });
+
+        await make().execute(["a", "b"], adminUser);
+
+        expect(publish.execute).toHaveBeenCalledTimes(2);
+        expect(publish.execute).toHaveBeenNthCalledWith(1, "a", adminUser);
+        expect(publish.execute).toHaveBeenNthCalledWith(2, "b", adminUser);
+    });
+});
+
+describe("BatchRejectArticlesUseCase", () => {
+    const reject = { execute: jest.fn() };
+    const make = () => new BatchRejectArticlesUseCase(reject as any);
+
+    beforeEach(() => jest.clearAllMocks());
+
+    it("returns succeeded list when all rejections pass", async () => {
+        reject.execute.mockResolvedValue({
+            id: "a",
+            status: ArticleStatus.REJECTED,
+        });
+
+        const result = await make().execute(["a", "b", "c"], adminUser);
+
+        expect(result.succeeded).toHaveLength(3);
+        expect(result.failed).toHaveLength(0);
     });
 });

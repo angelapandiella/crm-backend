@@ -26,6 +26,13 @@ export class ArticleNotEditableError extends Error {
     }
 }
 
+export class ArticleNotPublishableError extends Error {
+    constructor(status: string) {
+        super(`Article cannot be published in status: ${status}`);
+        this.name = "ArticleNotPublishableError";
+    }
+}
+
 export class LLMGenerationError extends Error {
     readonly permanent: boolean;
 

@@ -7,8 +7,14 @@ import { GeminiService } from "./gemini.service";
 import { PromptBuilderService } from "../application/services/prompt-builder.service";
 import { FindArticleUseCase } from "../application/use-cases/find-article.use-case";
 import { ApproveArticleUseCase } from "../application/use-cases/approve-article.use-case";
+import { PublishArticleUseCase } from "../application/use-cases/publish-article.use-case";
 import { RejectArticleUseCase } from "../application/use-cases/reject-article.use-case";
 import { UpdateArticleUseCase } from "../application/use-cases/update-article.use-case";
+import {
+    BatchApproveArticlesUseCase,
+    BatchPublishArticlesUseCase,
+    BatchRejectArticlesUseCase,
+} from "../application/use-cases/batch-articles.use-case";
 import { ArticlesController } from "../interface/articles.controller";
 
 @Module({
@@ -20,8 +26,12 @@ import { ArticlesController } from "../interface/articles.controller";
         PromptBuilderService,
         FindArticleUseCase,
         ApproveArticleUseCase,
+        PublishArticleUseCase,
         RejectArticleUseCase,
         UpdateArticleUseCase,
+        BatchApproveArticlesUseCase,
+        BatchPublishArticlesUseCase,
+        BatchRejectArticlesUseCase,
     ],
     // Exported so PostQueueModule can inject them into the orchestrator
     exports: [
@@ -30,6 +40,7 @@ import { ArticlesController } from "../interface/articles.controller";
         PromptBuilderService,
         FindArticleUseCase,
         ApproveArticleUseCase,
+        PublishArticleUseCase,
         RejectArticleUseCase,
         WordpressModule,
     ],

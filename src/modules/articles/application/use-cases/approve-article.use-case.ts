@@ -15,8 +15,11 @@ import {
 } from "../../domain/article.errors";
 import { assertCanManage } from "../../../clients/application/client-permission.helper";
 import type { RequestingUser } from "../../../clients/application/client-permission.helper";
-import { WordPressApiService } from "../../../wordpress/infrastructure/wordpress-api.service";
 
+// Approve transitions REVIEW_PENDING → APPROVED *without* touching WordPress.
+// Publishing the APPROVED article is a separate step (PublishArticleUseCase).
+// Re-approving an already-APPROVED article is idempotent — useful when the UI
+// fires the action twice (network blip, double-click).
 const APPROVABLE_STATUSES = [
     ArticleStatus.REVIEW_PENDING,
     ArticleStatus.APPROVED,
@@ -29,7 +32,6 @@ export class ApproveArticleUseCase {
         private readonly articleRepository: IArticleRepository,
         @Inject(CLIENT_REPOSITORY)
         private readonly clientRepository: IClientRepository,
-        private readonly wordpressService: WordPressApiService,
     ) {}
 
     async execute(
@@ -60,36 +62,8 @@ export class ApproveArticleUseCase {
         );
         assertCanManage(requestingUser, membership?.permission ?? null);
 
-        // Mark as APPROVED first
-        await this.articleRepository.update(articleId, {
-            status: ArticleStatus.APPROVED,
-        });
-
-        const credentials = {
-            wpUrl: client.wpUrl,
-            wpUser: client.wpUser,
-            wpAppPassword: client.wpAppPassword,
-        };
-
-        // Happy path: the orchestrator already created a WP draft for this article,
-        // so just transition that draft to status: 'publish'. Fallback: if no
-        // wpPostId is stored (e.g. orchestrator failed before linking), create
-        // the post directly as published from the stored content.
-        const wpResult = article.wpPostId
-            ? await this.wordpressService.publishExisting(
-                  credentials,
-                  article.wpPostId,
-              )
-            : await this.wordpressService.createPublished(credentials, {
-                  title: article.title,
-                  content: article.content ?? "",
-                  excerpt: article.metaDescription ?? "",
-              });
-
         return this.articleRepository.update(articleId, {
-            status: ArticleStatus.POSTED,
-            wpPostId: wpResult.wpPostId,
-            publishedAt: new Date(),
+            status: ArticleStatus.APPROVED,
         });
     }
 }
