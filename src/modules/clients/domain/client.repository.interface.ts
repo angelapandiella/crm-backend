@@ -24,13 +24,22 @@ export interface UpdateClientData {
     isActive?: boolean;
 }
 
+export interface FindClientsFilters {
+    active?: boolean;
+    q?: string;
+}
+
 export interface IClientRepository {
     findById(id: string): Promise<ClientEntity | null>;
     findByDomain(domain: string): Promise<ClientEntity | null>;
-    findAll(pagination: PaginationParams): Promise<PageResult<ClientEntity>>;
+    findAll(
+        pagination: PaginationParams,
+        filters?: FindClientsFilters,
+    ): Promise<PageResult<ClientEntity>>;
     findAllAssigned(
         userId: string,
         pagination: PaginationParams,
+        filters?: FindClientsFilters,
     ): Promise<PageResult<ClientEntity>>;
     create(data: CreateClientData): Promise<ClientEntity>;
     update(id: string, data: UpdateClientData): Promise<ClientEntity>;

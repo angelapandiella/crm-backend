@@ -34,6 +34,7 @@ import { UpdateMeDto } from "./dto/update-me.dto";
 import { ChangePasswordDto } from "./dto/change-password.dto";
 import { UserResponseDto } from "./dto/user-response.dto";
 import { UserSearchableDto } from "./dto/user-searchable.dto";
+import { UsersQueryDto } from "./dto/users-query.dto";
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller("users")
@@ -59,10 +60,13 @@ export class UsersController {
     @Get()
     @Roles(UserRole.ADMIN)
     async findAll(
-        @Query() query: PaginationQueryDto,
+        @Query() query: UsersQueryDto,
     ): Promise<PaginatedResponseDto<UserResponseDto>> {
         const pagination = resolvePagination(query);
-        const result = await this.findUser.all(pagination);
+        const result = await this.findUser.all(pagination, {
+            role: query.role,
+            q: query.q,
+        });
         return PaginatedResponseDto.from(
             result,
             pagination.page,

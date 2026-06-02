@@ -205,6 +205,28 @@ describe("FindSeoProfileUseCase", () => {
         );
         expect(result).toEqual({ items: [baseKeyword], total: 1 });
     });
+
+    it("forwards active + priority + q filters to the repository", async () => {
+        const pagination = { page: 1, pageSize: 50, skip: 0, take: 50 };
+        mockClientRepo.findById.mockResolvedValue(baseClient);
+        mockSeoRepo.findByClientId.mockResolvedValue(baseProfile);
+        mockSeoRepo.findKeywordsByProfileIdPaginated.mockResolvedValue({
+            items: [],
+            total: 0,
+        });
+        await make().keywordsByClientId("client-1", adminUser, pagination, {
+            active: true,
+            priority: KeywordPriority.HIGH,
+            q: "seo",
+        });
+        expect(
+            mockSeoRepo.findKeywordsByProfileIdPaginated,
+        ).toHaveBeenCalledWith(baseProfile.id, pagination, {
+            active: true,
+            priority: KeywordPriority.HIGH,
+            q: "seo",
+        });
+    });
 });
 
 // ─── UpdateSeoProfileUseCase ──────────────────────────────────────────────────

@@ -76,8 +76,9 @@ export class GenerationOrchestratorService {
         // Resolve clientId up-front so we can emit SSE events even on early
         // failures (the slot's profile may be missing, in which case the
         // catch below has no clientId in scope from the main resolution).
-        const clientId =
-            await this.postQueueRepository.findClientIdById(slot.id);
+        const clientId = await this.postQueueRepository.findClientIdById(
+            slot.id,
+        );
 
         await this.postQueueRepository.updateStatus(
             slot.id,
@@ -164,10 +165,7 @@ export class GenerationOrchestratorService {
                 slot.id,
                 QueueStatus.COMPLETED,
             );
-            this.queueEvents.emitChanged(
-                profile.client.id,
-                "slot.completed",
-            );
+            this.queueEvents.emitChanged(profile.client.id, "slot.completed");
 
             this.logger.log(
                 `Slot ${slot.id} completed — article ${article.id} posted to WP draft (post ID ${wpResult.wpPostId})`,

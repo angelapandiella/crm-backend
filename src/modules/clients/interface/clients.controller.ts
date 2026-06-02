@@ -12,11 +12,7 @@ import {
     Query,
     UseGuards,
 } from "@nestjs/common";
-import {
-    PaginatedResponseDto,
-    PaginationQueryDto,
-    resolvePagination,
-} from "@shared/pagination";
+import { PaginatedResponseDto, resolvePagination } from "@shared/pagination";
 import { JwtAuthGuard } from "../../auth/interface/guards/jwt-auth.guard";
 import { CurrentUser } from "../../auth/interface/decorators/current-user.decorator";
 import { CreateClientUseCase } from "../application/use-cases/create-client.use-case";
@@ -29,6 +25,7 @@ import { RemoveUserUseCase } from "../application/use-cases/remove-user.use-case
 import { CreateClientDto } from "./dto/create-client.dto";
 import { UpdateClientDto } from "./dto/update-client.dto";
 import { AssignUserDto } from "./dto/assign-user.dto";
+import { ClientsQueryDto } from "./dto/clients-query.dto";
 import {
     ClientResponseDto,
     UserClientResponseDto,
@@ -105,12 +102,13 @@ export class ClientsController {
     @Get()
     async findAll(
         @CurrentUser() user: RequestingUser,
-        @Query() query: PaginationQueryDto,
+        @Query() query: ClientsQueryDto,
     ): Promise<PaginatedResponseDto<ClientResponseDto>> {
         const pagination = resolvePagination(query);
         const result = await this.findClientUseCase.allForUser(
             user,
             pagination,
+            { active: query.active, q: query.q },
         );
         const items = await this.toResponseList(result.items, user.id);
         return new PaginatedResponseDto<ClientResponseDto>(

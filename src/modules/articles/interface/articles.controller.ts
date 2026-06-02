@@ -9,10 +9,7 @@ import {
     Query,
     UseGuards,
 } from "@nestjs/common";
-import {
-    PaginatedResponseDto,
-    resolvePagination,
-} from "@shared/pagination";
+import { PaginatedResponseDto, resolvePagination } from "@shared/pagination";
 import { JwtAuthGuard } from "../../auth/interface/guards/jwt-auth.guard";
 import { CurrentUser } from "../../auth/interface/decorators/current-user.decorator";
 import type { RequestingUser } from "../../clients/application/client-permission.helper";

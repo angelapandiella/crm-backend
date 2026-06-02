@@ -5,7 +5,10 @@ import {
     ForbiddenException,
 } from "@nestjs/common";
 import { POST_QUEUE_REPOSITORY } from "../../domain/post-queue.repository.interface";
-import type { IPostQueueRepository } from "../../domain/post-queue.repository.interface";
+import type {
+    FindQueueSlotsFilters,
+    IPostQueueRepository,
+} from "../../domain/post-queue.repository.interface";
 import { CLIENT_REPOSITORY } from "../../../clients/domain/client.repository.interface";
 import type { IClientRepository } from "../../../clients/domain/client.repository.interface";
 import { PostQueueEntity } from "../../domain/post-queue.entity";
@@ -30,9 +33,14 @@ export class FindQueueSlotsUseCase {
         clientId: string,
         requestingUser: RequestingUser,
         pagination: PaginationParams,
+        filters?: FindQueueSlotsFilters,
     ): Promise<PageResult<PostQueueEntity>> {
         await this.assertCanRead(clientId, requestingUser);
-        return this.postQueueRepository.findByClientId(clientId, pagination);
+        return this.postQueueRepository.findByClientId(
+            clientId,
+            pagination,
+            filters,
+        );
     }
 
     // Permission check shared with the SSE stream endpoint (and any future

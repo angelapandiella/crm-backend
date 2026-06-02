@@ -13,11 +13,7 @@ import {
     UseGuards,
 } from "@nestjs/common";
 import type { Observable } from "rxjs";
-import {
-    PaginatedResponseDto,
-    PaginationQueryDto,
-    resolvePagination,
-} from "@shared/pagination";
+import { PaginatedResponseDto, resolvePagination } from "@shared/pagination";
 import { JwtAuthGuard } from "../../auth/interface/guards/jwt-auth.guard";
 import { CurrentUser } from "../../auth/interface/decorators/current-user.decorator";
 import type { RequestingUser } from "../../clients/application/client-permission.helper";
@@ -32,6 +28,7 @@ import {
 } from "../application/services/queue-events.service";
 import { PostQueueResponseDto } from "./dto/post-queue-response.dto";
 import { ClearQueueDto } from "./dto/clear-queue.dto";
+import { PostQueueQueryDto } from "./dto/post-queue-query.dto";
 
 @UseGuards(JwtAuthGuard)
 @Controller("post-queue")
@@ -62,13 +59,14 @@ export class PostQueueController {
     async findByClient(
         @Param("clientId") clientId: string,
         @CurrentUser() user: RequestingUser,
-        @Query() query: PaginationQueryDto,
+        @Query() query: PostQueueQueryDto,
     ): Promise<PaginatedResponseDto<PostQueueResponseDto>> {
         const pagination = resolvePagination(query);
         const result = await this.findQueueSlotsUseCase.byClientId(
             clientId,
             user,
             pagination,
+            { statuses: query.status, q: query.q },
         );
         return PaginatedResponseDto.from(
             result,

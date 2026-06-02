@@ -285,6 +285,23 @@ describe("FindQueueSlotsUseCase", () => {
         ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
+    it("forwards status + q filters to the repository", async () => {
+        mockClientRepo.findById.mockResolvedValue({ id: "client-1" });
+        mockPostQueueRepo.findByClientId.mockResolvedValue({
+            items: [],
+            total: 0,
+        });
+        await make().byClientId("client-1", adminUser, pagination, {
+            statuses: [QueueStatus.FAILED],
+            q: "seo",
+        });
+        expect(mockPostQueueRepo.findByClientId).toHaveBeenCalledWith(
+            "client-1",
+            pagination,
+            { statuses: [QueueStatus.FAILED], q: "seo" },
+        );
+    });
+
     it("throws NotFoundException when client not found", async () => {
         mockClientRepo.findById.mockResolvedValue(null);
         await expect(

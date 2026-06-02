@@ -1,4 +1,8 @@
-import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import {
+    ConflictException,
+    ForbiddenException,
+    NotFoundException,
+} from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { CreateUserUseCase } from "./create-user.use-case";
 import { FindUserUseCase } from "./find-user.use-case";
@@ -151,6 +155,15 @@ describe("FindUserUseCase", () => {
         mockRepo.findAll.mockResolvedValue({ items: [], total: 0 });
         expect(await make().all(pagination)).toEqual({ items: [], total: 0 });
     });
+
+    it("forwards role + q filters to the repository", async () => {
+        mockRepo.findAll.mockResolvedValue({ items: [], total: 0 });
+        await make().all(pagination, { role: UserRole.ADMIN, q: "ana" });
+        expect(mockRepo.findAll).toHaveBeenCalledWith(pagination, {
+            role: UserRole.ADMIN,
+            q: "ana",
+        });
+    });
 });
 
 // ── FindSearchableUsersUseCase ────────────────────────────────────────────────
@@ -175,9 +188,7 @@ describe("FindSearchableUsersUseCase", () => {
             pagination,
         );
         expect(result).toEqual({ items: [baseUser], total: 1 });
-        expect(
-            mockClientRepo.userHasAnyOwnerMembership,
-        ).not.toHaveBeenCalled();
+        expect(mockClientRepo.userHasAnyOwnerMembership).not.toHaveBeenCalled();
         expect(mockRepo.findAllActive).toHaveBeenCalledWith(pagination);
     });
 
@@ -192,9 +203,9 @@ describe("FindSearchableUsersUseCase", () => {
             pagination,
         );
         expect(result).toEqual({ items: [baseUser], total: 1 });
-        expect(
-            mockClientRepo.userHasAnyOwnerMembership,
-        ).toHaveBeenCalledWith("editor-1");
+        expect(mockClientRepo.userHasAnyOwnerMembership).toHaveBeenCalledWith(
+            "editor-1",
+        );
     });
 
     it("throws ForbiddenException for an EDITOR with no OWNER memberships", async () => {

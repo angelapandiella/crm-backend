@@ -260,6 +260,18 @@ describe("FindClientUseCase", () => {
         });
     });
 
+    it("allForUser: admin forwards active + q filters", async () => {
+        mockClientRepo.findAll.mockResolvedValue({ items: [], total: 0 });
+        await make().allForUser(adminUser, pagination, {
+            active: false,
+            q: "acme",
+        });
+        expect(mockClientRepo.findAll).toHaveBeenCalledWith(pagination, {
+            active: false,
+            q: "acme",
+        });
+    });
+
     it("allForUser: editor gets only assigned clients", async () => {
         mockClientRepo.findAllAssigned.mockResolvedValue({
             items: [baseClient],
@@ -269,6 +281,20 @@ describe("FindClientUseCase", () => {
         expect(mockClientRepo.findAllAssigned).toHaveBeenCalledWith(
             "editor-1",
             pagination,
+            undefined,
+        );
+    });
+
+    it("allForUser: editor forwards the search filter", async () => {
+        mockClientRepo.findAllAssigned.mockResolvedValue({
+            items: [],
+            total: 0,
+        });
+        await make().allForUser(editorUser, pagination, { q: "acme" });
+        expect(mockClientRepo.findAllAssigned).toHaveBeenCalledWith(
+            "editor-1",
+            pagination,
+            { q: "acme" },
         );
     });
 

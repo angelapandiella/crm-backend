@@ -11,11 +11,7 @@ import {
     Query,
     UseGuards,
 } from "@nestjs/common";
-import {
-    PaginatedResponseDto,
-    PaginationQueryDto,
-    resolvePagination,
-} from "@shared/pagination";
+import { PaginatedResponseDto, resolvePagination } from "@shared/pagination";
 import { JwtAuthGuard } from "../../auth/interface/guards/jwt-auth.guard";
 import { CurrentUser } from "../../auth/interface/decorators/current-user.decorator";
 import type { RequestingUser } from "../../clients/application/client-permission.helper";
@@ -29,6 +25,7 @@ import { CreateSeoProfileDto } from "./dto/create-seo-profile.dto";
 import { UpdateSeoProfileDto } from "./dto/update-seo-profile.dto";
 import { CreateKeywordDto } from "./dto/create-keyword.dto";
 import { UpdateKeywordDto } from "./dto/update-keyword.dto";
+import { KeywordsQueryDto } from "./dto/keywords-query.dto";
 import {
     SeoProfileResponseDto,
     SeoKeywordResponseDto,
@@ -91,13 +88,14 @@ export class SeoProfilesController {
     async getKeywords(
         @Param("clientId") clientId: string,
         @CurrentUser() user: RequestingUser,
-        @Query() query: PaginationQueryDto,
+        @Query() query: KeywordsQueryDto,
     ): Promise<PaginatedResponseDto<SeoKeywordResponseDto>> {
         const pagination = resolvePagination(query);
         const result = await this.findSeoProfileUseCase.keywordsByClientId(
             clientId,
             user,
             pagination,
+            { active: query.active, priority: query.priority, q: query.q },
         );
         return PaginatedResponseDto.from(
             result,

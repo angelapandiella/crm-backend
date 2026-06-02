@@ -19,10 +19,7 @@ import { WordPressApiService } from "../../../wordpress/infrastructure/wordpress
 
 // Publish transitions APPROVED → POSTED, pushing the change to WordPress.
 // Re-publishing a POSTED article is idempotent (no-op): WP already has it.
-const PUBLISHABLE_STATUSES = [
-    ArticleStatus.APPROVED,
-    ArticleStatus.POSTED,
-];
+const PUBLISHABLE_STATUSES = [ArticleStatus.APPROVED, ArticleStatus.POSTED];
 
 @Injectable()
 export class PublishArticleUseCase {

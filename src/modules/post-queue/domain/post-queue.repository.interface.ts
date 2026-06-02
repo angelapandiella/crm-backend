@@ -9,6 +9,11 @@ export interface CreatePostQueueSlotData {
     scheduledDate: Date;
 }
 
+export interface FindQueueSlotsFilters {
+    statuses?: QueueStatus[];
+    q?: string;
+}
+
 export interface IPostQueueRepository {
     findById(id: string): Promise<PostQueueEntity | null>;
     findClientIdById(id: string): Promise<string | null>;
@@ -16,6 +21,7 @@ export interface IPostQueueRepository {
     findByClientId(
         clientId: string,
         pagination: PaginationParams,
+        filters?: FindQueueSlotsFilters,
     ): Promise<PageResult<PostQueueEntity>>;
     findDueSlots(): Promise<PostQueueEntity[]>;
     findExistingSlotDates(seoProfileId: string): Promise<Date[]>;

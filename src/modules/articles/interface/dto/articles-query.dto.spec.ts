@@ -40,7 +40,9 @@ describe("ArticlesQueryDto", () => {
     it("rejects an unknown value", async () => {
         const { errors } = await parse({ status: "WAT" });
         expect(errors.length).toBeGreaterThan(0);
-        const messages = errors.flatMap((e) => Object.values(e.constraints ?? {}));
+        const messages = errors.flatMap((e) =>
+            Object.values(e.constraints ?? {}),
+        );
         expect(messages.some((m) => m.includes("status"))).toBe(true);
     });
 

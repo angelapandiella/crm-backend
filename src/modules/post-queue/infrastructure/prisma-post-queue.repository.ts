@@ -4,10 +4,11 @@ import { POST_QUEUE_REPOSITORY } from "../domain/post-queue.repository.interface
 import type {
     IPostQueueRepository,
     CreatePostQueueSlotData,
+    FindQueueSlotsFilters,
 } from "../domain/post-queue.repository.interface";
 import { PostQueueEntity, QueueStatus } from "../domain/post-queue.entity";
 import { KeywordPriority } from "../../seo-profiles/domain/seo-keyword.entity";
-import type { PostQueue, SeoKeyword } from "@prisma/client";
+import type { Prisma, PostQueue, SeoKeyword } from "@prisma/client";
 import type { PageResult, PaginationParams } from "@shared/pagination";
 
 type PostQueueWithKeyword = PostQueue & { keyword?: SeoKeyword | null };
@@ -67,8 +68,22 @@ export class PrismaPostQueueRepository implements IPostQueueRepository {
     async findByClientId(
         clientId: string,
         pagination: PaginationParams,
+        filters?: FindQueueSlotsFilters,
     ): Promise<PageResult<PostQueueEntity>> {
-        const where = { seoProfile: { clientId } };
+        // `q` matches the slot's primary keyword text; slots with no keyword
+        // (keywordId null) naturally fall out of a text search.
+        const where: Prisma.PostQueueWhereInput = {
+            seoProfile: { clientId },
+            ...(filters?.statuses &&
+                filters.statuses.length > 0 && {
+                    status: { in: filters.statuses },
+                }),
+            ...(filters?.q && {
+                keyword: {
+                    keyword: { contains: filters.q, mode: "insensitive" },
+                },
+            }),
+        };
         const [records, total] = await this.prisma.$transaction([
             this.prisma.postQueue.findMany({
                 where,

@@ -7,13 +7,14 @@ import type {
     UpdateSeoProfileData,
     CreateKeywordData,
     UpdateKeywordData,
+    FindKeywordsFilters,
 } from "../domain/seo-profile.repository.interface";
 import { SeoProfileEntity } from "../domain/seo-profile.entity";
 import {
     SeoKeywordEntity,
     KeywordPriority,
 } from "../domain/seo-keyword.entity";
-import type { SeoProfile, SeoKeyword } from "@prisma/client";
+import type { Prisma, SeoProfile, SeoKeyword } from "@prisma/client";
 import type { PageResult, PaginationParams } from "@shared/pagination";
 
 @Injectable()
@@ -105,8 +106,16 @@ export class PrismaSeoProfileRepository implements ISeoProfileRepository {
     async findKeywordsByProfileIdPaginated(
         profileId: string,
         pagination: PaginationParams,
+        filters?: FindKeywordsFilters,
     ): Promise<PageResult<SeoKeywordEntity>> {
-        const where = { profileId };
+        const where: Prisma.SeoKeywordWhereInput = {
+            profileId,
+            ...(filters?.active !== undefined && { isActive: filters.active }),
+            ...(filters?.priority && { priority: filters.priority }),
+            ...(filters?.q && {
+                keyword: { contains: filters.q, mode: "insensitive" },
+            }),
+        };
         const [records, total] = await this.prisma.$transaction([
             this.prisma.seoKeyword.findMany({
                 where,

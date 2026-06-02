@@ -1,6 +1,9 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { SEO_PROFILE_REPOSITORY } from "../../domain/seo-profile.repository.interface";
-import type { ISeoProfileRepository } from "../../domain/seo-profile.repository.interface";
+import type {
+    FindKeywordsFilters,
+    ISeoProfileRepository,
+} from "../../domain/seo-profile.repository.interface";
 import { CLIENT_REPOSITORY } from "../../../clients/domain/client.repository.interface";
 import type { IClientRepository } from "../../../clients/domain/client.repository.interface";
 import { SeoProfileEntity } from "../../domain/seo-profile.entity";
@@ -43,11 +46,13 @@ export class FindSeoProfileUseCase {
         clientId: string,
         requestingUser: RequestingUser,
         pagination: PaginationParams,
+        filters?: FindKeywordsFilters,
     ): Promise<PageResult<SeoKeywordEntity>> {
         const profile = await this.byClientId(clientId, requestingUser);
         return this.seoProfileRepository.findKeywordsByProfileIdPaginated(
             profile.id,
             pagination,
+            filters,
         );
     }
 }

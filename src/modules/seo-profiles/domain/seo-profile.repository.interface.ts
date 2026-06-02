@@ -36,6 +36,12 @@ export interface UpdateKeywordData {
     priority?: KeywordPriority;
 }
 
+export interface FindKeywordsFilters {
+    active?: boolean;
+    priority?: KeywordPriority;
+    q?: string;
+}
+
 export interface ISeoProfileRepository {
     findByClientId(clientId: string): Promise<SeoProfileEntity | null>;
     create(data: CreateSeoProfileData): Promise<SeoProfileEntity>;
@@ -43,15 +49,13 @@ export interface ISeoProfileRepository {
         clientId: string,
         data: UpdateSeoProfileData,
     ): Promise<SeoProfileEntity>;
-    touchLastQueueRegeneration(
-        profileId: string,
-        at: Date,
-    ): Promise<void>;
+    touchLastQueueRegeneration(profileId: string, at: Date): Promise<void>;
     findKeywordById(id: string): Promise<SeoKeywordEntity | null>;
     findKeywordsByProfileId(profileId: string): Promise<SeoKeywordEntity[]>;
     findKeywordsByProfileIdPaginated(
         profileId: string,
         pagination: PaginationParams,
+        filters?: FindKeywordsFilters,
     ): Promise<PageResult<SeoKeywordEntity>>;
     findKeywordByText(
         profileId: string,

@@ -5,7 +5,10 @@ import {
     ForbiddenException,
 } from "@nestjs/common";
 import { CLIENT_REPOSITORY } from "../../domain/client.repository.interface";
-import type { IClientRepository } from "../../domain/client.repository.interface";
+import type {
+    FindClientsFilters,
+    IClientRepository,
+} from "../../domain/client.repository.interface";
 import { ClientEntity } from "../../domain/client.entity";
 import { UserClientEntity } from "../../domain/user-client.entity";
 import {
@@ -48,13 +51,15 @@ export class FindClientUseCase {
     async allForUser(
         requestingUser: RequestingUser,
         pagination: PaginationParams,
+        filters?: FindClientsFilters,
     ): Promise<PageResult<ClientEntity>> {
         if (requestingUser.role === "ADMIN") {
-            return this.clientRepository.findAll(pagination);
+            return this.clientRepository.findAll(pagination, filters);
         }
         return this.clientRepository.findAllAssigned(
             requestingUser.id,
             pagination,
+            filters,
         );
     }
 

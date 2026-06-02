@@ -1,6 +1,9 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { USER_REPOSITORY } from "../../domain/user.repository.interface";
-import type { IUserRepository } from "../../domain/user.repository.interface";
+import type {
+    FindUsersFilters,
+    IUserRepository,
+} from "../../domain/user.repository.interface";
 import { UserEntity } from "../../domain/user.entity";
 import { UserNotFoundError } from "../../domain/user.errors";
 import type { PageResult, PaginationParams } from "@shared/pagination";
@@ -19,7 +22,10 @@ export class FindUserUseCase {
         return user;
     }
 
-    async all(pagination: PaginationParams): Promise<PageResult<UserEntity>> {
-        return this.userRepository.findAll(pagination);
+    async all(
+        pagination: PaginationParams,
+        filters?: FindUsersFilters,
+    ): Promise<PageResult<UserEntity>> {
+        return this.userRepository.findAll(pagination, filters);
     }
 }

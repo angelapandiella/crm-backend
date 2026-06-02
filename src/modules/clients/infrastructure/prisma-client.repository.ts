@@ -4,7 +4,9 @@ import type {
     IClientRepository,
     CreateClientData,
     UpdateClientData,
+    FindClientsFilters,
 } from "../domain/client.repository.interface";
+import type { Prisma } from "@prisma/client";
 import { ClientEntity } from "../domain/client.entity";
 import {
     UserClientEntity,
@@ -65,16 +67,34 @@ export class PrismaClientRepository implements IClientRepository {
         return record ? this.toClientEntity(record) : null;
     }
 
+    // Free-text search over the columns that identify a client. Returns a
+    // partial `where` so callers can merge it with their own constraints.
+    private searchWhere(q?: string): Prisma.ClientWhereInput {
+        if (!q) return {};
+        return {
+            OR: [
+                { fullName: { contains: q, mode: "insensitive" } },
+                { domain: { contains: q, mode: "insensitive" } },
+            ],
+        };
+    }
+
     async findAll(
         pagination: PaginationParams,
+        filters?: FindClientsFilters,
     ): Promise<PageResult<ClientEntity>> {
+        const where: Prisma.ClientWhereInput = {
+            ...(filters?.active !== undefined && { isActive: filters.active }),
+            ...this.searchWhere(filters?.q),
+        };
         const [records, total] = await this.prisma.$transaction([
             this.prisma.client.findMany({
+                where,
                 orderBy: { createdAt: "desc" },
                 skip: pagination.skip,
                 take: pagination.take,
             }),
-            this.prisma.client.count(),
+            this.prisma.client.count({ where }),
         ]);
         return {
             items: records.map(this.toClientEntity.bind(this)),
@@ -85,10 +105,15 @@ export class PrismaClientRepository implements IClientRepository {
     async findAllAssigned(
         userId: string,
         pagination: PaginationParams,
+        filters?: FindClientsFilters,
     ): Promise<PageResult<ClientEntity>> {
-        const where = {
+        // Assigned (non-ADMIN) callers only ever see their active clients;
+        // the `active` filter is an ADMIN-archive concern, so it's not honoured
+        // here — only the text search narrows the set.
+        const where: Prisma.ClientWhereInput = {
             isActive: true,
             userAccess: { some: { userId } },
+            ...this.searchWhere(filters?.q),
         };
         const [records, total] = await this.prisma.$transaction([
             this.prisma.client.findMany({

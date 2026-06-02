@@ -17,10 +17,18 @@ export interface UpdateUserData {
     isActive?: boolean;
 }
 
+export interface FindUsersFilters {
+    role?: UserRole;
+    q?: string;
+}
+
 export interface IUserRepository {
     findById(id: string): Promise<UserEntity | null>;
     findByEmail(email: string): Promise<UserEntity | null>;
-    findAll(pagination: PaginationParams): Promise<PageResult<UserEntity>>;
+    findAll(
+        pagination: PaginationParams,
+        filters?: FindUsersFilters,
+    ): Promise<PageResult<UserEntity>>;
     findAllActive(
         pagination: PaginationParams,
     ): Promise<PageResult<UserEntity>>;

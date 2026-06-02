@@ -4,7 +4,9 @@ import {
     IUserRepository,
     CreateUserData,
     UpdateUserData,
+    FindUsersFilters,
 } from "../domain/user.repository.interface";
+import type { Prisma } from "@prisma/client";
 import { UserEntity, UserRole } from "../domain/user.entity";
 import { User } from "@prisma/client";
 import type { PageResult, PaginationParams } from "@shared/pagination";
@@ -39,14 +41,25 @@ export class PrismaUserRepository implements IUserRepository {
 
     async findAll(
         pagination: PaginationParams,
+        filters?: FindUsersFilters,
     ): Promise<PageResult<UserEntity>> {
+        const where: Prisma.UserWhereInput = {
+            ...(filters?.role && { role: filters.role }),
+            ...(filters?.q && {
+                OR: [
+                    { fullName: { contains: filters.q, mode: "insensitive" } },
+                    { email: { contains: filters.q, mode: "insensitive" } },
+                ],
+            }),
+        };
         const [records, total] = await this.prisma.$transaction([
             this.prisma.user.findMany({
+                where,
                 orderBy: { createdAt: "desc" },
                 skip: pagination.skip,
                 take: pagination.take,
             }),
-            this.prisma.user.count(),
+            this.prisma.user.count({ where }),
         ]);
         return {
             items: records.map(this.toEntity.bind(this)),
