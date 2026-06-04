@@ -86,6 +86,12 @@ export class GenerationOrchestratorService {
         );
         if (clientId) this.queueEvents.emitChanged(clientId, "slot.processing");
 
+        // A slot owns at most one article. On a retry the slot already carries
+        // the article linked by the previous (failed) attempt — reuse it instead
+        // of creating a new row, otherwise every retry leaves an orphan
+        // "GENERATING" article behind and the successful attempt adds yet another.
+        let articleId = slot.articleId;
+
         try {
             const [profile, primaryKeyword] = await Promise.all([
                 this.prisma.seoProfile.findUnique({
@@ -124,19 +130,29 @@ export class GenerationOrchestratorService {
                 secondaryKeywords,
             });
 
-            const article = await this.articleRepository.create({
-                clientId: profile.client.id,
-                createdByUserId: profile.client.createdByUserId,
-                title: `Generating: ${primaryKeyword.keyword}`,
-                generationPrompt: prompt,
-                status: ArticleStatus.GENERATING,
-            });
-
-            await this.postQueueRepository.linkArticle(slot.id, article.id);
+            if (articleId) {
+                // Reuse the existing row: reset it to GENERATING with the fresh
+                // prompt for this attempt.
+                await this.articleRepository.update(articleId, {
+                    title: `Generating: ${primaryKeyword.keyword}`,
+                    generationPrompt: prompt,
+                    status: ArticleStatus.GENERATING,
+                });
+            } else {
+                const article = await this.articleRepository.create({
+                    clientId: profile.client.id,
+                    createdByUserId: profile.client.createdByUserId,
+                    title: `Generating: ${primaryKeyword.keyword}`,
+                    generationPrompt: prompt,
+                    status: ArticleStatus.GENERATING,
+                });
+                articleId = article.id;
+                await this.postQueueRepository.linkArticle(slot.id, articleId);
+            }
 
             const generated = await this.geminiService.generateArticle(prompt);
 
-            await this.articleRepository.update(article.id, {
+            await this.articleRepository.update(articleId, {
                 title: generated.title,
                 content: generated.content,
                 metaDescription: generated.metaDescription,
@@ -157,7 +173,7 @@ export class GenerationOrchestratorService {
                 },
             );
 
-            await this.articleRepository.update(article.id, {
+            await this.articleRepository.update(articleId, {
                 wpPostId: wpResult.wpPostId,
             });
 
@@ -168,10 +184,10 @@ export class GenerationOrchestratorService {
             this.queueEvents.emitChanged(profile.client.id, "slot.completed");
 
             this.logger.log(
-                `Slot ${slot.id} completed — article ${article.id} posted to WP draft (post ID ${wpResult.wpPostId})`,
+                `Slot ${slot.id} completed — article ${articleId} posted to WP draft (post ID ${wpResult.wpPostId})`,
             );
         } catch (err) {
-            await this.handleFailure(slot, err, clientId);
+            await this.handleFailure(slot, err, clientId, articleId);
         }
     }
 
@@ -181,6 +197,7 @@ export class GenerationOrchestratorService {
         slot: PostQueueEntity,
         err: unknown,
         clientId: string | null,
+        articleId: string | null,
     ): Promise<void> {
         const errorMessage = err instanceof Error ? err.message : String(err);
         this.logger.error(
@@ -198,8 +215,11 @@ export class GenerationOrchestratorService {
                 errorMessage,
             );
 
-            if (slot.articleId) {
-                await this.articleRepository.update(slot.articleId, {
+            // `articleId` is tracked through processSlot, so it covers an article
+            // created during *this* attempt too (slot.articleId would still be
+            // null in that case and leave the row stuck at GENERATING).
+            if (articleId) {
+                await this.articleRepository.update(articleId, {
                     status: ArticleStatus.FAILED,
                 });
             }

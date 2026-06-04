@@ -6,6 +6,18 @@ Base URL: `/api`
 
 All list endpoints below accept `?page=<n>&pageSize=<m>` and respond with the shape `{ items, total, page, pageSize }`. Defaults: `page=1`, `pageSize=50`. `pageSize` is capped server-side at `200`. Values outside `[1, 200]` for `pageSize` or `< 1` for `page` return `400`. Endpoints that follow this convention: `GET /users`, `GET /users/searchable`, `GET /clients`, `GET /articles/client/:clientId`, `GET /post-queue/client/:clientId`, `GET /seo-profiles/:clientId/keywords`.
 
+### Filter & search convention
+
+Beyond pagination, several list endpoints accept **server-side** filter and free-text search params. They combine with each other and with pagination (the filtered set drives both `total` and `items`). Text search (`?q=`) is case-insensitive `contains`, trimmed, and a blank value is ignored. Enum filters reject unknown values with `400`.
+
+| Endpoint | Filters | `?q=` searches |
+| --- | --- | --- |
+| `GET /users` | `?role=ADMIN\|EDITOR` | `fullName`, `email` |
+| `GET /clients` | `?active=true\|false` (ADMIN only; assigned users always see their active clients) | `fullName`, `domain` |
+| `GET /post-queue/client/:clientId` | `?status=` (single, comma-separated, or repeated — `QueueStatus`) | the slot's primary `keyword` text |
+| `GET /seo-profiles/:clientId/keywords` | `?active=true\|false`, `?priority=LOW\|MEDIUM\|HIGH` | `keyword` text |
+| `GET /articles/client/:clientId` | `?status=` (`ArticleStatus`, see §6.6) | — |
+
 ### Auth
 
 | Method | Endpoint        | Access                        | Description                                                    |
@@ -19,7 +31,7 @@ All list endpoints below accept `?page=<n>&pageSize=<m>` and respond with the sh
 | Method   | Endpoint                | Access        | Description                                  |
 | -------- | ----------------------- | ------------- | -------------------------------------------- |
 | `POST`   | `/users`                | ADMIN         | Create a new user                            |
-| `GET`    | `/users`                | ADMIN         | List all users                               |
+| `GET`    | `/users`                | ADMIN         | List all users. Filters: `?role=`, `?q=` (name/email) |
 | `GET`    | `/users/searchable`     | ADMIN + OWNER of any client | List active users, projected to `{ id, fullName, email }`, ordered by `fullName`. EDITORs with zero OWNER memberships → `403`. Same `?page&pageSize` convention |
 | `GET`    | `/users/me`             | Authenticated | Get the current authenticated user's profile |
 | `PATCH`  | `/users/me`             | Authenticated | Update own profile (`email?`, `fullName?`). Role cannot be changed here |
@@ -34,7 +46,7 @@ All list endpoints below accept `?page=<n>&pageSize=<m>` and respond with the sh
 | Method   | Endpoint                     | Access                 | Description                                              |
 | -------- | ---------------------------- | ---------------------- | -------------------------------------------------------- |
 | `POST`   | `/clients`                   | Authenticated          | Create a new client (creator becomes OWNER). Verifies the WordPress credentials against `GET /wp-json/wp/v2/users/me` before persisting; bad URL / wrong user / wrong password → `400` with the WP error |
-| `GET`    | `/clients`                   | Authenticated          | List clients (ADMIN sees all, EDITOR sees assigned only) |
+| `GET`    | `/clients`                   | Authenticated          | List clients (ADMIN sees all, EDITOR sees assigned only). Filters: `?active=` (ADMIN), `?q=` (name/domain) |
 | `GET`    | `/clients/:id`               | Assigned users + ADMIN | Get a client by ID                                       |
 | `PATCH`  | `/clients/:id`               | OWNER + ADMIN          | Update a client by ID. If `wpUrl` / `wpUser` / `wpAppPassword` change, the new credential set is re-verified against WordPress before persisting (same 400 rule as POST) |
 | `DELETE` | `/clients/:id`               | OWNER + ADMIN          | Deactivate a client by ID (soft delete)                  |
@@ -50,7 +62,7 @@ All list endpoints below accept `?page=<n>&pageSize=<m>` and respond with the sh
 | `POST`   | `/seo-profiles/:clientId`                                | OWNER + ADMIN    | Create profile for a client (409 if exists)                              |
 | `GET`    | `/seo-profiles/:clientId`                                | Assigned + ADMIN | Get client's SEO profile                                                 |
 | `PATCH`  | `/seo-profiles/:clientId`                                | OWNER + ADMIN    | Update SEO profile                                                       |
-| `GET`    | `/seo-profiles/:clientId/keywords`                       | Assigned + ADMIN | List all keywords                                                        |
+| `GET`    | `/seo-profiles/:clientId/keywords`                       | Assigned + ADMIN | List all keywords. Filters: `?active=`, `?priority=`, `?q=`              |
 | `POST`   | `/seo-profiles/:clientId/keywords`                       | OWNER + ADMIN    | Add a keyword (normalised to lowercase); set priority: HIGH, MEDIUM, LOW |
 | `PATCH`  | `/seo-profiles/:clientId/keywords/:keywordId`            | OWNER + ADMIN    | Update keyword text or priority                                          |
 | `DELETE` | `/seo-profiles/:clientId/keywords/:keywordId`            | OWNER + ADMIN    | Soft delete a keyword                                                    |
@@ -62,7 +74,7 @@ All list endpoints below accept `?page=<n>&pageSize=<m>` and respond with the sh
 
 | Method   | Endpoint                                | Access           | Description                                                                                                |
 | -------- | --------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/post-queue/client/:clientId`          | Assigned + ADMIN | List all queue slots for a client                                                                          |
+| `GET`    | `/post-queue/client/:clientId`          | Assigned + ADMIN | List all queue slots for a client. Filters: `?status=` (single/CSV/repeated), `?q=` (keyword text)         |
 | `POST`   | `/post-queue/client/:clientId/generate` | OWNER + ADMIN    | Generate slots from active keywords; returns `{ created, skipped }`. Idempotent — same date never duplicated |
 | `DELETE` | `/post-queue/client/:clientId`          | OWNER + ADMIN    | Clear queue slots. Body `{ statuses?: ('PENDING' \| 'FAILED' \| 'CANCELLED')[] }`. Default: all three. Returns `{ deleted }`. Never touches `PROCESSING` or `COMPLETED` |
 | `GET`    | `/post-queue/:id`                       | Assigned + ADMIN | Get a specific slot                                                                                        |

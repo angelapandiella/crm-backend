@@ -18,6 +18,9 @@ export interface UpdateArticleData {
     status?: ArticleStatus;
     wpPostId?: number;
     publishedAt?: Date;
+    // Set when an existing article row is reused across a slot retry, so the
+    // stored prompt reflects the attempt that actually produced the content.
+    generationPrompt?: string;
 }
 
 export interface FindByClientFilters {

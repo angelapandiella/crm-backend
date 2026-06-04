@@ -268,5 +268,42 @@ describe("GenerationOrchestratorService", () => {
                 expect.objectContaining({ secondaryKeywords: ["secondary"] }),
             );
         });
+
+        it("reuses the article already linked to the slot on a retry", async () => {
+            // Slot requeued after a prior failed attempt: it already carries an
+            // article. We must reset that row, not create a second one.
+            const retried = {
+                ...baseSlot,
+                articleId: "article-1",
+                attemptCount: 1,
+            };
+            await make().processSlot(retried);
+
+            expect(mockArticleRepo.create).not.toHaveBeenCalled();
+            expect(mockPostQueueRepo.linkArticle).not.toHaveBeenCalled();
+            expect(mockArticleRepo.update).toHaveBeenCalledWith(
+                "article-1",
+                expect.objectContaining({ status: ArticleStatus.GENERATING }),
+            );
+        });
+
+        it("fails the article created during the same failing final attempt", async () => {
+            // First-ever attempt that exhausts the budget: the article is created
+            // in *this* attempt (slot.articleId starts null) and must still be
+            // marked FAILED rather than left stuck at GENERATING.
+            const lastTry = { ...baseSlot, attemptCount: 2, articleId: null };
+            mockGemini.generateArticle.mockRejectedValue(new Error("LLM down"));
+            mockPostQueueRepo.incrementAttempt.mockResolvedValue({
+                ...lastTry,
+                attemptCount: 3,
+            });
+
+            await make().processSlot(lastTry);
+
+            expect(mockArticleRepo.create).toHaveBeenCalled();
+            expect(mockArticleRepo.update).toHaveBeenCalledWith("article-1", {
+                status: ArticleStatus.FAILED,
+            });
+        });
     });
 });
