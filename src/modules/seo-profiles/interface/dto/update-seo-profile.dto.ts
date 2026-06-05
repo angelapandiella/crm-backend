@@ -1,4 +1,5 @@
 import {
+    IsDateString,
     IsInt,
     IsNotEmpty,
     IsOptional,
@@ -48,4 +49,12 @@ export class UpdateSeoProfileDto {
     @IsTimeZone()
     @IsOptional()
     timezone?: string; // ← added
+
+    /**
+     * Reset the one-shot first-generation anchor (ISO-8601 date) before the
+     * queue has been generated. Ignored once slots exist.
+     */
+    @IsDateString()
+    @IsOptional()
+    queueStartDate?: string;
 }

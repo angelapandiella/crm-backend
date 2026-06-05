@@ -17,6 +17,7 @@ const mockSeoRepo = {
     create: jest.fn(),
     update: jest.fn(),
     touchLastQueueRegeneration: jest.fn(),
+    clearQueueStartDate: jest.fn(),
     findKeywordsByProfileId: jest.fn(),
     findKeywordsByProfileIdPaginated: jest.fn(),
     findKeywordByText: jest.fn(),

@@ -58,6 +58,7 @@ export class GenerateQueueForClientUseCase {
             publicationHour: profile.publicationHour,
             publicationMin: profile.publicationMin,
             timezone: profile.timezone,
+            startDate: profile.queueStartDate,
             keywords: activeKeywords.map((k) => ({
                 id: k.id,
                 keyword: k.keyword,
@@ -70,7 +71,12 @@ export class GenerateQueueForClientUseCase {
             new Date(),
         );
 
+        // Consume the one-shot anchor: once real slots land, later regenerations
+        // roll forward from publicationDay as usual.
         if (result.created > 0) {
+            if (profile.queueStartDate) {
+                await this.seoProfileRepository.clearQueueStartDate(profile.id);
+            }
             this.queueEvents.emitChanged(clientId, "queue.generated");
         }
 

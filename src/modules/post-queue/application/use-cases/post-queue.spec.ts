@@ -228,6 +228,37 @@ describe("GenerateQueueSlotsUseCase", () => {
         const result = await make().execute(input);
         expect(result).toEqual({ created: 0, skipped: 0 });
     });
+
+    it("anchors the first batch to startDate's month/day when provided", async () => {
+        mockDateGen.generateForMonth.mockReturnValue([]);
+        // 2099-09-14 → start month Sep, day 14, then roll to Oct
+        await make().execute({
+            ...input,
+            startDate: new Date("2099-09-14T00:00:00.000Z"),
+        });
+        // First call: anchor month/year/day from startDate (not publicationDay=1)
+        expect(mockDateGen.generateForMonth).toHaveBeenNthCalledWith(
+            1,
+            2099,
+            9,
+            input.articlesPerMonth,
+            14,
+            input.publicationHour,
+            input.publicationMin,
+            input.timezone,
+        );
+        // Second call: the following month, same anchored day
+        expect(mockDateGen.generateForMonth).toHaveBeenNthCalledWith(
+            2,
+            2099,
+            10,
+            input.articlesPerMonth,
+            14,
+            input.publicationHour,
+            input.publicationMin,
+            input.timezone,
+        );
+    });
 });
 
 // ─── FindQueueSlotsUseCase ────────────────────────────────────────────────────

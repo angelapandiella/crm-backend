@@ -20,6 +20,7 @@ export interface CreateSeoProfileInput {
     publicationHour: number;
     publicationMin: number;
     timezone: string;
+    queueStartDate?: string;
 }
 
 @Injectable()
@@ -59,6 +60,9 @@ export class CreateSeoProfileUseCase {
             publicationHour: input.publicationHour,
             publicationMin: input.publicationMin,
             timezone: input.timezone,
+            ...(input.queueStartDate !== undefined && {
+                queueStartDate: new Date(input.queueStartDate),
+            }),
         };
 
         return this.seoProfileRepository.create(data);

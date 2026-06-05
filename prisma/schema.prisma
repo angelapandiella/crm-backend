@@ -113,6 +113,7 @@ model SeoProfile {
   updatedAt        DateTime  @updatedAt
   timezone         String    @default("UTC")
   lastQueueRegenerationAt DateTime?
+  queueStartDate   DateTime?
   client     Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
   keywords   SeoKeyword[]
   queueSlots PostQueue[]

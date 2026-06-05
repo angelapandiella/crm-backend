@@ -35,6 +35,7 @@ export class SeoProfileResponseDto {
     publicationMin: number;
     timezone: string;
     lastQueueRegenerationAt: Date | null;
+    queueStartDate: Date | null;
     createdAt: Date;
     updatedAt: Date;
 
@@ -50,6 +51,7 @@ export class SeoProfileResponseDto {
         dto.publicationMin = e.publicationMin;
         dto.timezone = e.timezone;
         dto.lastQueueRegenerationAt = e.lastQueueRegenerationAt;
+        dto.queueStartDate = e.queueStartDate;
         dto.createdAt = e.createdAt;
         dto.updatedAt = e.updatedAt;
         return dto;

@@ -18,6 +18,8 @@ export interface UpdateSeoProfileInput {
     publicationDay?: number;
     publicationHour?: number;
     publicationMin?: number;
+    timezone?: string;
+    queueStartDate?: string;
 }
 
 @Injectable()
@@ -65,6 +67,12 @@ export class UpdateSeoProfileUseCase {
             }),
             ...(input.publicationMin !== undefined && {
                 publicationMin: input.publicationMin,
+            }),
+            ...(input.timezone !== undefined && {
+                timezone: input.timezone,
+            }),
+            ...(input.queueStartDate !== undefined && {
+                queueStartDate: new Date(input.queueStartDate),
             }),
         };
 

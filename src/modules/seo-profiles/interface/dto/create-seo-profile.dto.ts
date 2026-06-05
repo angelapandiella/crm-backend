@@ -1,6 +1,8 @@
 import {
+    IsDateString,
     IsInt,
     IsNotEmpty,
+    IsOptional,
     IsString,
     IsTimeZone,
     Max,
@@ -39,4 +41,13 @@ export class CreateSeoProfileDto {
     @IsNotEmpty()
     @IsTimeZone()
     timezone: string;
+
+    /**
+     * Optional one-shot anchor for the first queue generation (ISO-8601 date,
+     * e.g. "2026-06-20"). Its month/day replace the current-month + publicationDay
+     * anchor for the first generation only, then it is cleared.
+     */
+    @IsDateString()
+    @IsOptional()
+    queueStartDate?: string;
 }

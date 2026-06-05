@@ -35,6 +35,7 @@ export class PrismaSeoProfileRepository implements ISeoProfileRepository {
         e.publicationMin = r.publicationMin;
         e.timezone = r.timezone;
         e.lastQueueRegenerationAt = r.lastQueueRegenerationAt;
+        e.queueStartDate = r.queueStartDate;
         e.createdAt = r.createdAt;
         e.updatedAt = r.updatedAt;
         return e;
@@ -83,6 +84,13 @@ export class PrismaSeoProfileRepository implements ISeoProfileRepository {
         await this.prisma.seoProfile.update({
             where: { id: profileId },
             data: { lastQueueRegenerationAt: at },
+        });
+    }
+
+    async clearQueueStartDate(profileId: string): Promise<void> {
+        await this.prisma.seoProfile.update({
+            where: { id: profileId },
+            data: { queueStartDate: null },
         });
     }
 

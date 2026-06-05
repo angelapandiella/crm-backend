@@ -13,6 +13,7 @@ export interface CreateSeoProfileData {
     publicationHour: number;
     publicationMin: number;
     timezone: string;
+    queueStartDate?: Date | null;
 }
 
 export interface UpdateSeoProfileData {
@@ -23,6 +24,7 @@ export interface UpdateSeoProfileData {
     publicationHour?: number;
     publicationMin?: number;
     timezone?: string;
+    queueStartDate?: Date | null;
 }
 
 export interface CreateKeywordData {
@@ -50,6 +52,7 @@ export interface ISeoProfileRepository {
         data: UpdateSeoProfileData,
     ): Promise<SeoProfileEntity>;
     touchLastQueueRegeneration(profileId: string, at: Date): Promise<void>;
+    clearQueueStartDate(profileId: string): Promise<void>;
     findKeywordById(id: string): Promise<SeoKeywordEntity | null>;
     findKeywordsByProfileId(profileId: string): Promise<SeoKeywordEntity[]>;
     findKeywordsByProfileIdPaginated(

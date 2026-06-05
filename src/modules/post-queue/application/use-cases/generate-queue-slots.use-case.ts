@@ -18,6 +18,12 @@ export interface GenerateQueueSlotsInput {
     publicationMin: number;
     timezone: string;
     keywords: KeywordOption[];
+    /**
+     * Optional one-shot anchor. When provided, the first batch is anchored to
+     * this date's month/day instead of the current month + publicationDay.
+     * Past slots are still filtered out by the `date > now` guard below.
+     */
+    startDate?: Date | null;
 }
 
 export interface GenerateQueueSlotsResult {
@@ -47,6 +53,7 @@ export class GenerateQueueSlotsUseCase {
             publicationMin,
             timezone,
             keywords,
+            startDate,
         } = input;
 
         if (keywords.length === 0) {
@@ -57,18 +64,25 @@ export class GenerateQueueSlotsUseCase {
         }
 
         const now = new Date();
-        const thisYear = now.getUTCFullYear();
-        const thisMonth = now.getUTCMonth() + 1;
-        const nextMonth = thisMonth === 12 ? 1 : thisMonth + 1;
-        const nextYear = thisMonth === 12 ? thisYear + 1 : thisYear;
+
+        // Anchor the first batch. By default we anchor to the current month at
+        // the profile's publicationDay. A one-shot startDate overrides both the
+        // starting month/year and the day-of-month for this generation only.
+        const anchorYear = startDate?.getUTCFullYear() ?? now.getUTCFullYear();
+        const anchorMonth = startDate
+            ? startDate.getUTCMonth() + 1
+            : now.getUTCMonth() + 1;
+        const anchorDay = startDate ? startDate.getUTCDate() : publicationDay;
+        const nextMonth = anchorMonth === 12 ? 1 : anchorMonth + 1;
+        const nextYear = anchorMonth === 12 ? anchorYear + 1 : anchorYear;
 
         // Generate candidate dates for current + next month
         const candidateDates = [
             ...this.dateGenerator.generateForMonth(
-                thisYear,
-                thisMonth,
+                anchorYear,
+                anchorMonth,
                 articlesPerMonth,
-                publicationDay,
+                anchorDay,
                 publicationHour,
                 publicationMin,
                 timezone,
@@ -77,7 +91,7 @@ export class GenerateQueueSlotsUseCase {
                 nextYear,
                 nextMonth,
                 articlesPerMonth,
-                publicationDay,
+                anchorDay,
                 publicationHour,
                 publicationMin,
                 timezone,
